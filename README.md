@@ -56,3 +56,9 @@ TypeScript 7 yet. The app itself uses TypeScript 7.
 | Variable | Purpose |
 |---|---|
 | `VITE_API_BASE_URL` | API URL for deployed builds. Leave empty in development. See `.env.example`. |
+
+## Contributing
+
+Work follows GitHub Flow: one short-lived branch per issue, merged by PR with green CI.
+Merges to `main` deploy to staging, and `vX.Y.Z` tags deploy to production.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
