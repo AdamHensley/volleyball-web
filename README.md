@@ -29,6 +29,12 @@ locally. Set `API_PROXY_TARGET` to point it somewhere else.
 | `npm run build` | Production build to `dist/` |
 | `npm run gen:api` | Regenerate API types from the backend's OpenAPI spec |
 
+## CI
+
+Every PR runs lint, type check, unit tests and a production build, plus a dependency review that
+fails on high-severity vulnerabilities. Dependabot opens weekly update PRs for npm packages and
+GitHub Actions.
+
 ## API contract
 
 The backend publishes an OpenAPI spec, and `npm run gen:api` turns it into TypeScript types in
