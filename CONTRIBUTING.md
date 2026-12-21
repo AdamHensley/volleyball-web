@@ -37,7 +37,7 @@ npm run lint && npm run typecheck && npm test && npm run build
 | Merge to `main` | **Staging** | Every change is live on staging within minutes |
 | Tag `vX.Y.Z` | **Production** | Deliberate, versioned releases |
 
-- Production deploys the **same build** that was tested on staging. The tag promotes it; nothing is rebuilt.
+- Production deploys the **same commit** that was tested on staging. It is rebuilt, because Vite puts each environment's API URL in the bundle.
 - Releases follow [semantic versioning](https://semver.org/): `MAJOR` for breaking API changes, `MINOR` for features, `PATCH` for fixes.
 - To release, create a GitHub Release from `main` with a new `vX.Y.Z` tag and auto-generated notes. The production deploy waits for approval in the `production` environment.
 - To roll back, redeploy the previous tag.
