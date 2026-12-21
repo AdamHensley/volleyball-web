@@ -77,6 +77,14 @@ TypeScript 7 yet. The app itself uses TypeScript 7.
 | Variable | Purpose |
 |---|---|
 | `VITE_API_BASE_URL` | API URL for deployed builds. Leave empty in development. Deployed values are in `.env.staging` and `.env.production`. |
+| `VITE_FARO_URL` | Grafana collector for browser telemetry. Empty turns it off. |
+
+## Observability
+
+The client reports page loads, errors and traces to Grafana Cloud with the
+[Faro Web SDK](https://grafana.com/docs/grafana-cloud/monitor-applications/frontend-observability/).
+Each API call carries a `traceparent` header, so one trace covers the browser and the API. Setup is in
+[volleyball-api's observability guide](https://github.com/AdamHensley/volleyball-api/blob/main/observability/README.md).
 
 ## Contributing
 
