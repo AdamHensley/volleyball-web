@@ -1,0 +1,120 @@
+name: Deploy
+
+# GitHub Flow (see CONTRIBUTING.md):
+#   merge to main      -> build for staging and publish to the staging site
+#   push tag vX.Y.Z    -> build that commit for production and publish it (after approval)
+#   manual run         -> republish an existing version to production (rollback)
+#
+# The Firebase Hosting sites are created by Terraform in volleyball-api (infra/).
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to (re)deploy to production, for example v0.1.0'
+        required: true
+
+permissions:
+  contents: read
+  id-token: write # for keyless login to Google Cloud
+
+jobs:
+  staging:
+    name: Build and deploy to staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ env.SITE_URL }}
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    env:
+      SITE_ID: hensley-volleyball-staging
+      SITE_URL: https://hensley-volleyball-staging.web.app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build -- --mode staging
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - name: Publish to Firebase Hosting
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+        run: |
+          npx --yes firebase-tools@16 target:apply hosting web "$SITE_ID" --project "$PROJECT_ID"
+          npx --yes firebase-tools@16 deploy --only hosting:web --project "$PROJECT_ID" \
+            --message "$GITHUB_SHA" --non-interactive
+          echo "Deployed ${GITHUB_SHA::7} to staging: $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke test staging
+        run: |
+          source .env.staging
+          scripts/smoke-test.sh "$SITE_URL" "$VITE_API_BASE_URL"
+
+  production:
+    name: Deploy to production
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: production # configure required reviewers on this environment
+      url: ${{ env.SITE_URL }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      SITE_ID: hensley-volleyball
+      SITE_URL: https://hensley-volleyball.web.app
+      VERSION: ${{ inputs.version || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.VERSION }}
+          fetch-depth: 0
+
+      - name: Check the version is on main
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$VERSION is not on main, so it never ran on staging."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - name: Publish to Firebase Hosting
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+        run: |
+          npx --yes firebase-tools@16 target:apply hosting web "$SITE_ID" --project "$PROJECT_ID"
+          npx --yes firebase-tools@16 deploy --only hosting:web --project "$PROJECT_ID" \
+            --message "$VERSION" --non-interactive
+          echo "Deployed $VERSION to production: $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke test production
+        run: |
+          source .env.production
+          scripts/smoke-test.sh "$SITE_URL" "$VITE_API_BASE_URL"

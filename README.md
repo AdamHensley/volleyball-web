@@ -35,6 +35,27 @@ Every PR runs lint, type check, unit tests and a production build, plus a depend
 fails on high-severity vulnerabilities. Dependabot opens weekly update PRs for npm packages and
 GitHub Actions.
 
+## Deploys
+
+`.github/workflows/deploy.yml` publishes the client to Firebase Hosting, a static host with a
+global CDN. It logs in to Google Cloud with no keys.
+
+| Trigger | Site | Calls |
+|---|---|---|
+| Merge to `main` | https://hensley-volleyball-staging.web.app | Staging API |
+| Tag `vX.Y.Z`, after approval | https://hensley-volleyball.web.app | Production API |
+| Run the workflow manually with a version | Production, for rollback | Production API |
+
+Vite puts the API URL in the bundle at build time, so each environment gets its own build of the
+same commit, configured by `.env.staging` and `.env.production`. Every deploy ends with
+`scripts/smoke-test.sh`, which checks that the site loads and that its API accepts calls from it.
+
+**One-time setup:** the sites and the deployer identity come from
+[volleyball-api's infra](https://github.com/AdamHensley/volleyball-api/tree/main/infra). In this
+repo, add the variables its bootstrap script prints (`GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`,
+`GCP_DEPLOY_SA`), and create `staging` and `production` environments with yourself as a required
+reviewer on `production`.
+
 ## API contract
 
 The backend publishes an OpenAPI spec, and `npm run gen:api` turns it into TypeScript types in
@@ -55,7 +76,7 @@ TypeScript 7 yet. The app itself uses TypeScript 7.
 
 | Variable | Purpose |
 |---|---|
-| `VITE_API_BASE_URL` | API URL for deployed builds. Leave empty in development. See `.env.example`. |
+| `VITE_API_BASE_URL` | API URL for deployed builds. Leave empty in development. Deployed values are in `.env.staging` and `.env.production`. |
 
 ## Contributing
 
