@@ -8,8 +8,15 @@ function App() {
       <p className="tagline">
         Players, skill-balanced teams, tournaments and leagues for 2s and 4s.
       </p>
+      <p>
+        Volleyball helps organizers run beach volleyball events. It’s in early development: organizers can
+        sign in today, and players, teams, brackets and live scores are on the way.
+      </p>
       <SignIn />
       <ApiStatus />
+      <footer className="footer">
+        <a href="/privacy">Privacy policy</a>
+      </footer>
     </main>
   )
 }

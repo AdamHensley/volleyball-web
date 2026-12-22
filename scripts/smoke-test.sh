@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks a deployed client: the page and its script load, and the API it was built
+# Checks a deployed client: the page, its script and the privacy policy load, and the API it was built
 # for accepts browser calls from it.
 #
 #   scripts/smoke-test.sh <site-url> <api-url>
@@ -17,6 +17,11 @@ script="$(grep -oE '/assets/[^"]+\.js' <<<"$page" | head -1)" || fail "No script
 bundle="$(fetch "$SITE_URL$script")"
 grep -qF "$API_URL" <<<"$bundle" || fail "The published client does not point at $API_URL"
 echo "OK: $SITE_URL serves a client built for $API_URL"
+
+# An unknown path returns the app with a 200, so check that this is really the policy.
+policy="$(fetch "$SITE_URL/privacy")"
+grep -qF "<h1>Privacy policy</h1>" <<<"$policy" || fail "$SITE_URL/privacy is not the privacy policy"
+echo "OK: $SITE_URL/privacy serves the privacy policy"
 
 # Send the Origin header a browser would. The API answers with the same origin only if it's allowed.
 headers="$(fetch -o /dev/null -D - -H "Origin: $SITE_URL" "$API_URL/api/v1/status")" \

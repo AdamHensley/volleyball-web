@@ -91,6 +91,11 @@ request, and the API verifies it. Setup steps are in
 
 To sign in locally, copy the two Firebase values from `.env.staging` to `.env.local`.
 
+## Privacy policy
+
+[`privacy.html`](privacy.html) is served at `/privacy`, and Google's sign-in consent screen links to it.
+Update it, and its date, in the same PR as any change to what the app collects, stores or shares.
+
 ## Observability
 
 The client reports page loads, errors and traces to Grafana Cloud with the

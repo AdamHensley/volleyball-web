@@ -30,6 +30,29 @@ h1 {
   opacity: 0.8;
 }
 
+.footer {
+  margin-top: 1.5rem;
+  font-size: 0.875rem;
+}
+
+a {
+  color: inherit;
+}
+
+.policy {
+  max-width: 40rem;
+  padding: 1.5rem;
+}
+
+.policy h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.policy li {
+  margin-bottom: 0.5rem;
+}
+
 .api-status {
   display: inline-block;
   margin: 0;

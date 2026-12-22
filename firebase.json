@@ -2,6 +2,8 @@
   "hosting": {
     "target": "web",
     "public": "dist",
+    "cleanUrls": true,
+    "trailingSlash": false,
     "ignore": ["firebase.json", "**/.*"],
     "rewrites": [{ "source": "!/assets/**", "destination": "/index.html" }],
     "headers": [
