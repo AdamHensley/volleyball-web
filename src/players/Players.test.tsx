@@ -1,0 +1,174 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import * as firebase from 'firebase/auth'
+import type { User } from 'firebase/auth'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { Players } from './Players'
+
+const { auth } = vi.hoisted(() => ({ auth: { currentUser: null as unknown } }))
+
+vi.mock('../auth/firebase', () => ({ auth }))
+vi.mock('firebase/auth', { spy: true })
+
+const URL_PATH = '/api/v1/players'
+const sam = { id: 'sam-id', name: 'Sam Rivera', gender: 'WOMAN', rating: 3.5 }
+const alex = { id: 'alex-id', name: 'Alex Kim', gender: 'MAN', rating: 2 }
+
+/** A small stand-in for the API: what it stores, and the status it answers changes with. */
+let stored: (typeof sam)[]
+let changeStatus: number | null
+let listStatus: number
+let changes: { method: string; path: string; body: unknown }[]
+let setUser: (user: User | null) => void
+
+async function fakeApi(request: Request) {
+  const path = new URL(request.url).pathname
+  if (request.method === 'GET') {
+    return listStatus === 200 ? Response.json(stored) : new Response(null, { status: listStatus })
+  }
+  const text = await request.text()
+  const body = text ? JSON.parse(text) : null
+  changes.push({ method: request.method, path, body })
+  if (changeStatus) return new Response(null, { status: changeStatus })
+  const id = path.slice(URL_PATH.length + 1)
+  if (request.method === 'DELETE') {
+    stored = stored.filter((player) => player.id !== id)
+    return new Response(null, { status: 204 })
+  }
+  const saved = { id: id || 'new-id', ...body }
+  stored = [...stored.filter((player) => player.id !== id), saved]
+  return Response.json(saved, { status: id ? 200 : 201 })
+}
+
+async function openSignedIn() {
+  render(<Players />)
+  act(() => setUser({ uid: '1' } as User))
+  await screen.findByRole('heading', { name: 'Your players' })
+  await act(async () => {})
+}
+
+function fillIn(form: HTMLElement, name: string, gender: string, rating: string) {
+  fireEvent.change(within(form).getByLabelText('Name'), { target: { value: name } })
+  fireEvent.change(within(form).getByLabelText('Gender'), { target: { value: gender } })
+  fireEvent.change(within(form).getByLabelText(/Skill rating/), { target: { value: rating } })
+}
+
+const formWith = (button: string) => screen.getByRole('button', { name: button }).closest('form')!
+const click = (button: string) => fireEvent.click(screen.getByRole('button', { name: button }))
+
+beforeEach(() => {
+  stored = [alex, sam]
+  changeStatus = null
+  listStatus = 200
+  changes = []
+  vi.stubGlobal('fetch', vi.fn(fakeApi))
+  vi.mocked(firebase.onAuthStateChanged).mockImplementation((_auth, listener) => {
+    setUser = listener as typeof setUser
+    return () => {}
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.resetAllMocks()
+})
+
+it('shows nothing, and asks for nothing, when signed out', () => {
+  const { container } = render(<Players />)
+  act(() => setUser(null))
+
+  expect(container).toBeEmptyDOMElement()
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+it('lists players with their gender and rating', async () => {
+  await openSignedIn()
+
+  const rows = screen.getAllByRole('listitem')
+  expect(rows[0]).toHaveTextContent('Alex KimMan · Rating 2')
+  expect(rows[1]).toHaveTextContent('Sam RiveraWoman · Rating 3.5')
+})
+
+it('adds a player and clears the form for the next one', async () => {
+  stored = []
+  await openSignedIn()
+  expect(screen.getByText(/No players yet/)).toBeInTheDocument()
+
+  fillIn(formWith('Add player'), ' Sam Rivera ', 'WOMAN', '3.5')
+  click('Add player')
+
+  expect(await screen.findByText('Sam Rivera')).toBeInTheDocument()
+  expect(changes).toEqual([
+    { method: 'POST', path: URL_PATH, body: { name: 'Sam Rivera', gender: 'WOMAN', rating: 3.5 } },
+  ])
+  expect(screen.getByLabelText('Name')).toHaveValue('')
+  expect(screen.getByLabelText('Name')).toHaveFocus()
+})
+
+it('only accepts ratings from 1 to 5', async () => {
+  await openSignedIn()
+  const form = formWith('Add player') as HTMLFormElement
+
+  for (const [rating, valid] of [['0.9', false], ['1', true], ['3.5', true], ['5', true], ['5.1', false]] as const) {
+    fillIn(form, 'Sam', 'WOMAN', rating)
+    expect(form.checkValidity(), rating).toBe(valid)
+  }
+})
+
+it('changes a player', async () => {
+  await openSignedIn()
+  click('Edit Sam Rivera')
+  const form = formWith('Save')
+  expect(within(form).getByLabelText('Name')).toHaveValue('Sam Rivera')
+
+  fillIn(form, 'Sam Lee', 'WOMAN', '4')
+  click('Save')
+
+  expect(await screen.findByText('Sam Lee')).toBeInTheDocument()
+  expect(changes[0]).toMatchObject({ method: 'PUT', path: `${URL_PATH}/sam-id`, body: { rating: 4 } })
+  expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+})
+
+it('removes a player only after a second click', async () => {
+  await openSignedIn()
+  click('Remove Sam Rivera')
+  click('Keep')
+  expect(changes).toEqual([])
+
+  click('Remove Sam Rivera')
+  click('Confirm removing Sam Rivera')
+  await act(async () => {})
+
+  expect(changes).toMatchObject([{ method: 'DELETE', path: `${URL_PATH}/sam-id` }])
+  expect(screen.queryByText('Sam Rivera')).not.toBeInTheDocument()
+  expect(screen.getByText('Alex Kim')).toBeInTheDocument()
+})
+
+it('keeps what was typed when saving fails', async () => {
+  changeStatus = 500
+  await openSignedIn()
+  fillIn(formWith('Add player'), 'Jo', 'MAN', '3')
+  click('Add player')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not add the player')
+  expect(screen.getByLabelText('Name')).toHaveValue('Jo')
+})
+
+it('says so when the sign-in has expired', async () => {
+  changeStatus = 401
+  await openSignedIn()
+  fillIn(formWith('Add player'), 'Jo', 'MAN', '3')
+  click('Add player')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('sign-in has expired')
+})
+
+it('offers another try when the list does not load', async () => {
+  listStatus = 500
+  await openSignedIn()
+  expect(screen.getByRole('alert')).toHaveTextContent('Could not load your players')
+
+  listStatus = 200
+  click('Try again')
+  expect(await screen.findByText('Sam Rivera')).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})

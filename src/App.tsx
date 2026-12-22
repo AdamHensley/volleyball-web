@@ -1,5 +1,6 @@
 import { SignIn } from './auth/SignIn'
 import { ApiStatus } from './components/ApiStatus'
+import { Players } from './players/Players'
 
 function App() {
   return (
@@ -9,6 +10,7 @@ function App() {
         Players, skill-balanced teams, tournaments and leagues for 2s and 4s.
       </p>
       <SignIn />
+      <Players />
       <ApiStatus />
     </main>
   )
