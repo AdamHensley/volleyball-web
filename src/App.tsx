@@ -10,7 +10,7 @@ function App() {
       </p>
       <p>
         Volleyball helps organizers run beach volleyball events. Sign in to keep a private list of your
-        players and their skill ratings. Teams, brackets and live scores are on the way.
+        players and their skill levels. Teams, brackets and live scores are on the way.
       </p>
       <SignIn />
       <ApiStatus />
