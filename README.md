@@ -78,6 +78,17 @@ TypeScript 7 yet. The app itself uses TypeScript 7.
 |---|---|
 | `VITE_API_BASE_URL` | API URL for deployed builds. Leave empty in development. Deployed values are in `.env.staging` and `.env.production`. |
 | `VITE_FARO_URL` | Grafana collector for browser telemetry. Empty turns it off. |
+| `VITE_GOOGLE_CLIENT_ID` | OAuth client ID for Google sign-in. Must match the API's `GOOGLE_CLIENT_ID`. Empty hides the button. |
+
+## Sign-in
+
+Organizers sign in with [Google Identity Services](https://developers.google.com/identity/gsi/web).
+Google returns an ID token that lasts an hour. The API client attaches it to every request, and the
+API verifies it. The token is kept in session storage, so it survives a reload but not closing the
+tab. Five minutes before it expires, the client asks Google for a new one, which usually needs no click.
+
+To sign in locally, put the staging client ID in `.env.local` as `VITE_GOOGLE_CLIENT_ID`, and start
+the API with the same value in `GOOGLE_CLIENT_ID`.
 
 ## Observability
 
