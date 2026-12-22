@@ -9,8 +9,8 @@ function App() {
         Players, skill-balanced teams, tournaments and leagues for 2s and 4s.
       </p>
       <p>
-        Volleyball helps organizers run beach volleyball events. It’s in early development: organizers can
-        sign in today, and players, teams, brackets and live scores are on the way.
+        Volleyball helps organizers run beach volleyball events. Sign in to keep a private list of your
+        players and their skill ratings. Teams, brackets and live scores are on the way.
       </p>
       <SignIn />
       <ApiStatus />

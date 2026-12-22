@@ -96,6 +96,11 @@ To sign in locally, copy the two Firebase values from `.env.staging` to `.env.lo
 [`privacy.html`](privacy.html) is served at `/privacy`, and Google's sign-in consent screen links to it.
 Update it, and its date, in the same PR as any change to what the app collects, stores or shares.
 
+The policy promises to delete an account within 30 days of a request. That is two steps by hand, in this order:
+
+1. In the Firebase console, under **Authentication > Users**, copy the account's **User UID**, then delete the account.
+2. In the Neon console, run `DELETE FROM players WHERE organizer_id = '<User UID>';` on the production database.
+
 ## Observability
 
 The client reports page loads, errors and traces to Grafana Cloud with the
