@@ -89,8 +89,7 @@ in on their device and renews the ID token every hour. The API client attaches t
 request, and the API verifies it. Setup steps are in
 [volleyball-api's README](https://github.com/AdamHensley/volleyball-api#sign-in).
 
-To sign in locally, copy the two Firebase values from `.env.staging` to `.env.local`, and start the
-API with the same project ID in `FIREBASE_PROJECT_ID`.
+To sign in locally, copy the two Firebase values from `.env.staging` to `.env.local`.
 
 ## Observability
 
