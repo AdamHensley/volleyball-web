@@ -1,5 +1,5 @@
 import createClient from 'openapi-fetch'
-import { endSession, getSession } from '../auth/session'
+import { auth } from '../auth/firebase'
 import type { paths } from './schema'
 
 /**
@@ -15,14 +15,10 @@ export const api = createClient<paths>({
 })
 
 api.use({
-  onRequest({ request }) {
-    const session = getSession()
-    if (session) request.headers.set('Authorization', `Bearer ${session.token}`)
+  async onRequest({ request }) {
+    // Firebase answers from memory, and fetches a new token when this one is about to expire.
+    const token = await auth?.currentUser?.getIdToken()
+    if (token) request.headers.set('Authorization', `Bearer ${token}`)
     return request
-  },
-  onResponse({ request, response }) {
-    // The API refused the token. Ignore a late answer about one that has since been replaced.
-    const refused = request.headers.get('Authorization')
-    if (response.status === 401 && refused === `Bearer ${getSession()?.token}`) endSession()
   },
 })
