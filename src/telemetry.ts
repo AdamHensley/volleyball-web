@@ -1,6 +1,14 @@
 import { getWebInstrumentations, initializeFaro } from '@grafana/faro-web-sdk'
 import { TracingInstrumentation } from '@grafana/faro-web-tracing'
 
+/** Page URLs are part of every report. This keeps the one-time code in an emailed sign-in link out. */
+export function redactSignInCode<T>(item: T): T {
+  const json = JSON.stringify(item)
+  return json.includes('oobCode')
+    ? (JSON.parse(json.replace(/(oobCode(?:=|%3D))[^&"#%\\]+/g, '$1redacted')) as T)
+    : item
+}
+
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
@@ -17,6 +25,7 @@ export function startTelemetry(env: ImportMetaEnv = import.meta.env) {
   initializeFaro({
     url: env.VITE_FARO_URL,
     app: { name: 'volleyball-web', version: __APP_VERSION__, environment: env.MODE },
+    beforeSend: redactSignInCode,
     instrumentations: [
       ...getWebInstrumentations(),
       new TracingInstrumentation({

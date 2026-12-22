@@ -78,6 +78,18 @@ TypeScript 7 yet. The app itself uses TypeScript 7.
 |---|---|
 | `VITE_API_BASE_URL` | API URL for deployed builds. Leave empty in development. Deployed values are in `.env.staging` and `.env.production`. |
 | `VITE_FARO_URL` | Grafana collector for browser telemetry. Empty turns it off. |
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID` | Firebase project for sign-in. The project ID must match the API's `FIREBASE_PROJECT_ID`. Empty hides sign-in. |
+| `VITE_APPLE_SIGN_IN` | `true` shows the Apple button, once Apple is set up in Firebase. |
+
+## Sign-in
+
+Organizers sign in with Google, Apple or a link sent to their email, all through
+[Firebase Authentication](https://firebase.google.com/docs/auth/web/start). Firebase keeps them signed
+in on their device and renews the ID token every hour. The API client attaches the token to every
+request, and the API verifies it. Setup steps are in
+[volleyball-api's README](https://github.com/AdamHensley/volleyball-api#sign-in).
+
+To sign in locally, copy the two Firebase values from `.env.staging` to `.env.local`.
 
 ## Observability
 

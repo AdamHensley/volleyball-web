@@ -1,3 +1,4 @@
+import { SignIn } from './auth/SignIn'
 import { ApiStatus } from './components/ApiStatus'
 
 function App() {
@@ -7,6 +8,7 @@ function App() {
       <p className="tagline">
         Players, skill-balanced teams, tournaments and leagues for 2s and 4s.
       </p>
+      <SignIn />
       <ApiStatus />
     </main>
   )

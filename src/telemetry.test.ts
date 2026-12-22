@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { startTelemetry } from './telemetry'
+import { redactSignInCode, startTelemetry } from './telemetry'
 
 const API = 'https://api.example'
 const FARO = 'https://faro.example/collect'
@@ -26,4 +26,12 @@ it('is off without a collector URL, then adds a trace header to API calls only',
   startTelemetry({ ...env, VITE_FARO_URL: FARO })
   expect(await traceparentSentTo(`${API}/api/v1/status`)).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/)
   expect(await traceparentSentTo('https://elsewhere.example/')).toBeNull()
+})
+
+it('keeps the code in an emailed sign-in link out of reports', () => {
+  const report = { page: { url: 'https://client.example/?mode=signIn&oobCode=s3cret&lang=en' } }
+
+  expect(redactSignInCode(report).page.url).toBe(
+    'https://client.example/?mode=signIn&oobCode=redacted&lang=en',
+  )
 })
