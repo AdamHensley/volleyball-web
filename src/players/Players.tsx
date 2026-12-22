@@ -5,6 +5,7 @@ import type { components } from '../api/schema'
 import { auth } from '../auth/firebase'
 import { useUser } from '../auth/useUser'
 import { PlayerForm } from './PlayerForm'
+import { SKILL_LEVELS } from './skillLevels'
 
 type Player = components['schemas']['Player']
 
@@ -104,7 +105,7 @@ function PlayerList() {
                 <span className="players__who">
                   {player.name}
                   <span className="players__details">
-                    {GENDERS[player.gender]} · Rating {player.rating}
+                    {GENDERS[player.gender]} · {SKILL_LEVELS[player.skillLevel]}
                   </span>
                 </span>
                 {action === 'remove' ? (

@@ -10,8 +10,8 @@ vi.mock('../auth/firebase', () => ({ auth }))
 vi.mock('firebase/auth', { spy: true })
 
 const URL_PATH = '/api/v1/players'
-const sam = { id: 'sam-id', name: 'Sam Rivera', gender: 'WOMAN', rating: 3.5 }
-const alex = { id: 'alex-id', name: 'Alex Kim', gender: 'MAN', rating: 2 }
+const sam = { id: 'sam-id', name: 'Sam Rivera', gender: 'WOMAN', skillLevel: 'BB' }
+const alex = { id: 'alex-id', name: 'Alex Kim', gender: 'MAN', skillLevel: 'C' }
 
 /** A small stand-in for the API: what it stores, and the status it answers changes with. */
 let stored: (typeof sam)[]
@@ -46,10 +46,10 @@ async function openSignedIn() {
   await act(async () => {})
 }
 
-function fillIn(form: HTMLElement, name: string, gender: string, rating: string) {
+function fillIn(form: HTMLElement, name: string, gender: string, skillLevel: string) {
   fireEvent.change(within(form).getByLabelText('Name'), { target: { value: name } })
   fireEvent.change(within(form).getByLabelText('Gender'), { target: { value: gender } })
-  fireEvent.change(within(form).getByLabelText(/Skill rating/), { target: { value: rating } })
+  fireEvent.change(within(form).getByLabelText('Skill level'), { target: { value: skillLevel } })
 }
 
 const formWith = (button: string) => screen.getByRole('button', { name: button }).closest('form')!
@@ -80,12 +80,12 @@ it('shows nothing, and asks for nothing, when signed out', () => {
   expect(fetch).not.toHaveBeenCalled()
 })
 
-it('lists players with their gender and rating', async () => {
+it('lists players with their gender and skill level', async () => {
   await openSignedIn()
 
   const rows = screen.getAllByRole('listitem')
-  expect(rows[0]).toHaveTextContent('Alex KimMan · Rating 2')
-  expect(rows[1]).toHaveTextContent('Sam RiveraWoman · Rating 3.5')
+  expect(rows[0]).toHaveTextContent('Alex KimMan · C / Rec')
+  expect(rows[1]).toHaveTextContent('Sam RiveraWoman · BB')
 })
 
 it('adds a player and clears the form for the next one', async () => {
@@ -93,25 +93,29 @@ it('adds a player and clears the form for the next one', async () => {
   await openSignedIn()
   expect(screen.getByText(/No players yet/)).toBeInTheDocument()
 
-  fillIn(formWith('Add player'), ' Sam Rivera ', 'WOMAN', '3.5')
+  fillIn(formWith('Add player'), ' Sam Rivera ', 'WOMAN', 'BB')
   click('Add player')
 
   expect(await screen.findByText('Sam Rivera')).toBeInTheDocument()
   expect(changes).toEqual([
-    { method: 'POST', path: URL_PATH, body: { name: 'Sam Rivera', gender: 'WOMAN', rating: 3.5 } },
+    { method: 'POST', path: URL_PATH, body: { name: 'Sam Rivera', gender: 'WOMAN', skillLevel: 'BB' } },
   ])
   expect(screen.getByLabelText('Name')).toHaveValue('')
   expect(screen.getByLabelText('Name')).toHaveFocus()
 })
 
-it('only accepts ratings from 1 to 5', async () => {
+it('offers the six skill levels from lowest to highest, and needs one', async () => {
   await openSignedIn()
   const form = formWith('Add player') as HTMLFormElement
+  const levels = within(within(form).getByLabelText('Skill level')).getAllByRole('option')
+  expect(levels.map((level) => level.textContent)).toEqual([
+    'Choose', 'C / Rec', 'B', 'BB', 'A', 'AA', 'AAA / Open',
+  ])
 
-  for (const [rating, valid] of [['0.9', false], ['1', true], ['3.5', true], ['5', true], ['5.1', false]] as const) {
-    fillIn(form, 'Sam', 'WOMAN', rating)
-    expect(form.checkValidity(), rating).toBe(valid)
-  }
+  fillIn(form, 'Sam', 'WOMAN', '')
+  expect(form.checkValidity()).toBe(false)
+  fillIn(form, 'Sam', 'WOMAN', 'AAA')
+  expect(form.checkValidity()).toBe(true)
 })
 
 it('changes a player', async () => {
@@ -120,11 +124,11 @@ it('changes a player', async () => {
   const form = formWith('Save')
   expect(within(form).getByLabelText('Name')).toHaveValue('Sam Rivera')
 
-  fillIn(form, 'Sam Lee', 'WOMAN', '4')
+  fillIn(form, 'Sam Lee', 'WOMAN', 'AA')
   click('Save')
 
   expect(await screen.findByText('Sam Lee')).toBeInTheDocument()
-  expect(changes[0]).toMatchObject({ method: 'PUT', path: `${URL_PATH}/sam-id`, body: { rating: 4 } })
+  expect(changes[0]).toMatchObject({ method: 'PUT', path: `${URL_PATH}/sam-id`, body: { skillLevel: 'AA' } })
   expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
 })
 
@@ -146,7 +150,7 @@ it('removes a player only after a second click', async () => {
 it('keeps what was typed when saving fails', async () => {
   changeStatus = 500
   await openSignedIn()
-  fillIn(formWith('Add player'), 'Jo', 'MAN', '3')
+  fillIn(formWith('Add player'), 'Jo', 'MAN', 'B')
   click('Add player')
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not add the player')
@@ -156,7 +160,7 @@ it('keeps what was typed when saving fails', async () => {
 it('says so when the sign-in has expired', async () => {
   changeStatus = 401
   await openSignedIn()
-  fillIn(formWith('Add player'), 'Jo', 'MAN', '3')
+  fillIn(formWith('Add player'), 'Jo', 'MAN', 'B')
   click('Add player')
 
   expect(await screen.findByRole('alert')).toHaveTextContent('sign-in has expired')

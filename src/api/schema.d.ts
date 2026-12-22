@@ -84,10 +84,10 @@ export interface components {
             /** @enum {string} */
             gender: "WOMAN" | "MAN";
             /**
-             * @description Skill, from 1 to 5, with at most one decimal place
-             * @example 3.5
+             * @description Lowest to highest: C (Rec), B, BB, A, AA, AAA (Open)
+             * @enum {string}
              */
-            rating: number;
+            skillLevel: "C" | "B" | "BB" | "A" | "AA" | "AAA";
         };
         Player: {
             /** Format: uuid */
@@ -97,10 +97,10 @@ export interface components {
             /** @enum {string} */
             gender: "WOMAN" | "MAN";
             /**
-             * @description Skill, from 1 to 5
-             * @example 3.5
+             * @description Lowest to highest: C (Rec), B, BB, A, AA, AAA (Open)
+             * @enum {string}
              */
-            rating: number;
+            skillLevel: "C" | "B" | "BB" | "A" | "AA" | "AAA";
         };
         StatusResponse: {
             /** @example volleyball-api */
@@ -154,7 +154,7 @@ export interface operations {
                     "application/json": components["schemas"]["Player"];
                 };
             };
-            /** @description Invalid name, gender or rating */
+            /** @description Invalid name, gender or skill level */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -260,7 +260,7 @@ export interface operations {
                     "application/json": components["schemas"]["Player"];
                 };
             };
-            /** @description Invalid name, gender or rating */
+            /** @description Invalid name, gender or skill level */
             400: {
                 headers: {
                     [name: string]: unknown;

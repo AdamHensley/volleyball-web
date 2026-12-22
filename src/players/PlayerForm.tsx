@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import type { components } from '../api/schema'
+import { SKILL_LEVELS } from './skillLevels'
 
 export type PlayerRequest = components['schemas']['PlayerRequest']
 
@@ -25,7 +26,7 @@ export function PlayerForm({ player, submitLabel, onSave, onCancel }: Props) {
     const saved = await onSave({
       name: String(fields.get('name')).trim(),
       gender: fields.get('gender') as PlayerRequest['gender'],
-      rating: Number(fields.get('rating')),
+      skillLevel: fields.get('skillLevel') as PlayerRequest['skillLevel'],
     })
     setSaving(false)
     // Ready for the next player.
@@ -62,17 +63,17 @@ export function PlayerForm({ player, submitLabel, onSave, onCancel }: Props) {
         </select>
       </label>
       <label>
-        Skill rating (1 to 5)
-        <input
-          name="rating"
-          type="number"
-          inputMode="decimal"
-          required
-          min={1}
-          max={5}
-          step={0.1}
-          defaultValue={player?.rating}
-        />
+        Skill level
+        <select name="skillLevel" required defaultValue={player?.skillLevel ?? ''}>
+          <option value="" disabled>
+            Choose
+          </option>
+          {Object.entries(SKILL_LEVELS).map(([level, name]) => (
+            <option key={level} value={level}>
+              {name}
+            </option>
+          ))}
+        </select>
       </label>
       <div className="player-form__wide player-form__buttons">
         <button type="submit" className="button" disabled={saving}>
