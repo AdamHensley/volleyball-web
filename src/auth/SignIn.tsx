@@ -1,9 +1,10 @@
-import { onAuthStateChanged, signOut, type Auth, type User } from 'firebase/auth'
+import { signOut, type Auth } from 'firebase/auth'
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
 import { auth } from './firebase'
 import { SignInOptions } from './SignInOptions'
+import { useUser } from './useUser'
 
 type Organizer = components['schemas']['Organizer']
 
@@ -13,10 +14,7 @@ export function SignIn() {
 }
 
 function Account({ auth }: { auth: Auth }) {
-  // undefined until Firebase has checked whether this device is signed in.
-  const [user, setUser] = useState<User | null | undefined>()
-
-  useEffect(() => onAuthStateChanged(auth, setUser), [auth])
+  const user = useUser(auth)
 
   if (user === undefined) return null
   return user ? <SignedIn key={user.uid} auth={auth} /> : <SignInOptions auth={auth} />

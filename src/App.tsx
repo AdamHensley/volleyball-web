@@ -1,5 +1,6 @@
 import { SignIn } from './auth/SignIn'
 import { ApiStatus } from './components/ApiStatus'
+import { Players } from './players/Players'
 
 function App() {
   return (
@@ -13,6 +14,7 @@ function App() {
         players and their skill levels. Teams, brackets and live scores are on the way.
       </p>
       <SignIn />
+      <Players />
       <ApiStatus />
       <footer className="footer">
         <a href="/privacy">Privacy policy</a>
