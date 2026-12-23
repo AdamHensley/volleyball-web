@@ -1,6 +1,6 @@
 # volleyball-web
 
-React client for a beach volleyball app: players, skill-balanced teams, tournaments and (later) leagues.
+React client for Sandbagger Sport, a beach volleyball app: players, skill-balanced teams, tournaments and (later) leagues.
 Built with React 19, TypeScript and Vite.
 
 Backend: [volleyball-api](https://github.com/AdamHensley/volleyball-api)
