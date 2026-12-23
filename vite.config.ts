@@ -11,7 +11,13 @@ export default defineConfig({
     // In development, forward API calls to the local Spring Boot server so the
     // browser sees one origin and no CORS setup is needed.
     proxy: {
-      '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:8080',
+      '/api': {
+        target: process.env.API_PROXY_TARGET ?? 'http://localhost:8080',
+        changeOrigin: true,
+        // Browsers name the page's origin when they change data. The API would see that it isn't its
+        // own and refuse the request.
+        configure: (proxy) => proxy.on('proxyReq', (request) => request.removeHeader('origin')),
+      },
     },
   },
   test: {
