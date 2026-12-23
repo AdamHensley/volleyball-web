@@ -43,7 +43,7 @@ global CDN. It logs in to Google Cloud with no keys.
 | Trigger | Site | Calls |
 |---|---|---|
 | Merge to `main` | https://hensley-volleyball-staging.web.app | Staging API |
-| Tag `vX.Y.Z`, after approval | https://hensley-volleyball.web.app | Production API |
+| Tag `vX.Y.Z`, after approval | https://sandbaggersport.com | Production API |
 | Run the workflow manually with a version | Production, for rollback | Production API |
 
 Vite puts the API URL in the bundle at build time, so each environment gets its own build of the
