@@ -9,7 +9,7 @@ function App() {
         Players, skill-balanced teams, tournaments and leagues for 2s and 4s.
       </p>
       <p>
-        Volleyball helps organizers run beach volleyball events. Sign in to keep a private list of your
+        Sandbagger Sport helps organizers run beach volleyball events. Sign in to keep a private list of your
         players and their skill levels. Teams, brackets and live scores are on the way.
       </p>
       <SignIn />
