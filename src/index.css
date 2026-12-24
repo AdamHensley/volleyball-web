@@ -108,31 +108,31 @@ a {
   color: var(--down);
 }
 
-.players {
+.editable-list {
   width: min(30rem, 100%);
   margin: 0 auto 1.5rem;
   text-align: left;
 }
 
-.players h2 {
+.editable-list h2 {
   margin: 0 0 0.75rem;
 }
 
-.players p {
+.editable-list p {
   margin: 0.75rem 0;
 }
 
-.players__error {
+.editable-list__error {
   color: var(--down);
 }
 
-.players__list {
+.editable-list__items {
   margin: 1rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.players__list > li {
+.editable-list__items > li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -141,31 +141,31 @@ a {
   border-top: 1px solid #8a8a8a66;
 }
 
-.players__who {
+.editable-list__name {
   flex: 1 1 6rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.players__details {
+.editable-list__details {
   display: block;
   font-size: 0.875rem;
   opacity: 0.8;
 }
 
-.player-form {
+.item-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
   width: 100%;
 }
 
-.player-form__wide {
+.item-form__wide {
   grid-column: 1 / -1;
 }
 
-.player-form input,
-.player-form select {
+.item-form input,
+.item-form select {
   box-sizing: border-box;
   display: block;
   width: 100%;
@@ -179,7 +179,7 @@ a {
   font: inherit;
 }
 
-.player-form__buttons {
+.item-form__buttons {
   display: flex;
   gap: 0.5rem;
 }

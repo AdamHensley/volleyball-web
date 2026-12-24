@@ -99,7 +99,12 @@ Update it, and its date, in the same PR as any change to what the app collects, 
 The policy promises to delete an account within 30 days of a request. That is two steps by hand, in this order:
 
 1. In the Firebase console, under **Authentication > Users**, copy the account's **User UID**, then delete the account.
-2. In the Neon console, run `DELETE FROM players WHERE organizer_id = '<User UID>';` on the production database.
+2. In the Neon console, run this on the production database:
+
+   ```sql
+   DELETE FROM competitions WHERE organizer_id = '<User UID>';
+   DELETE FROM players WHERE organizer_id = '<User UID>';
+   ```
 
 ## Observability
 

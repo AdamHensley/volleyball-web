@@ -1,20 +1,14 @@
 import { useRef, useState, type FormEvent } from 'react'
 import type { components } from '../api/schema'
+import type { FormProps } from '../components/EditableList'
 import { SKILL_LEVELS } from './skillLevels'
 
 export type PlayerRequest = components['schemas']['PlayerRequest']
 
-type Props = {
-  /** Fills in the fields when changing an existing player. */
-  player?: PlayerRequest
-  submitLabel: string
-  /** Resolves to whether the player was saved. */
-  onSave: (player: PlayerRequest) => Promise<boolean>
-  onCancel?: () => void
-}
+type Props = FormProps<components['schemas']['Player'], PlayerRequest>
 
 /** Fields for one player. The limits match the API's, so the browser explains most mistakes. */
-export function PlayerForm({ player, submitLabel, onSave, onCancel }: Props) {
+export function PlayerForm({ item: player, submitLabel, onSave, onCancel }: Props) {
   const [saving, setSaving] = useState(false)
   const nameInput = useRef<HTMLInputElement>(null)
 
@@ -37,8 +31,8 @@ export function PlayerForm({ player, submitLabel, onSave, onCancel }: Props) {
   }
 
   return (
-    <form className="player-form" onSubmit={submit}>
-      <label className="player-form__wide">
+    <form className="item-form" onSubmit={submit}>
+      <label className="item-form__wide">
         Name
         <input
           ref={nameInput}
@@ -75,7 +69,7 @@ export function PlayerForm({ player, submitLabel, onSave, onCancel }: Props) {
           ))}
         </select>
       </label>
-      <div className="player-form__wide player-form__buttons">
+      <div className="item-form__wide item-form__buttons">
         <button type="submit" className="button" disabled={saving}>
           {submitLabel}
         </button>

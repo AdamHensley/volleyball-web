@@ -1,0 +1,158 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import * as firebase from 'firebase/auth'
+import type { NextOrObserver, User } from 'firebase/auth'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { Events } from './Events'
+
+const { auth } = vi.hoisted(() => ({ auth: { currentUser: null as unknown } }))
+
+vi.mock('../auth/firebase', () => ({ auth }))
+vi.mock('firebase/auth', { spy: true })
+
+const URL_PATH = '/api/v1/competitions'
+const sunset = {
+  id: 'sunset-id',
+  type: 'TOURNAMENT',
+  name: 'Sunset',
+  startsOn: '2027-05-01',
+  format: 'FOURS',
+  teamSize: 4,
+  division: 'COED',
+  coedMix: { men: 1, women: 3 },
+}
+const kings = {
+  ...sunset, id: 'kings-id', name: 'Kings', startsOn: '2027-04-01', format: 'TWOS', teamSize: 2, division: 'MENS', coedMix: null,
+}
+
+let changes: { method: string; path: string; body: unknown }[]
+let user: User | null
+
+async function fakeApi(request: Request) {
+  if (request.method === 'GET') return Response.json([sunset, kings])
+  const text = await request.text()
+  changes.push({ method: request.method, path: new URL(request.url).pathname, body: text ? JSON.parse(text) : null })
+  return request.method === 'DELETE' ? new Response(null, { status: 204 }) : Response.json({})
+}
+
+async function openSignedIn() {
+  render(<Events />)
+  await screen.findByText('Sunset')
+}
+
+const formWith = (button: string) => screen.getByRole('button', { name: button }).closest('form')!
+const click = async (button: string) =>
+  act(async () => void fireEvent.click(screen.getByRole('button', { name: button })))
+const choose = (form: HTMLElement, label: string, value: string) =>
+  fireEvent.change(within(form).getByLabelText(label), { target: { value } })
+const optionsIn = (form: HTMLElement, label: string) =>
+  within(within(form).getByLabelText(label)).getAllByRole('option').map((option) => option.textContent)
+
+beforeEach(() => {
+  changes = []
+  user = { uid: '1' } as User
+  vi.stubGlobal('fetch', vi.fn(fakeApi))
+  vi.mocked(firebase.onAuthStateChanged).mockImplementation((_auth, listener: NextOrObserver<User>) => {
+    if (typeof listener === 'function') listener(user)
+    return () => {}
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.resetAllMocks()
+})
+
+it('shows nothing, and asks for nothing, when signed out', () => {
+  user = null
+  const { container } = render(<Events />)
+
+  expect(container).toBeEmptyDOMElement()
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+it('lists events with their own date, division, format and coed mix', async () => {
+  await openSignedIn()
+
+  const rows = screen.getAllByRole('listitem')
+  expect(rows[0]).toHaveTextContent('SunsetMay 1, 2027 · Coed 4s · 1 man + 3 women')
+  expect(rows[1]).toHaveTextContent('KingsApr 1, 2027 · Men’s 2s')
+  expect(rows[1]).not.toHaveTextContent('+')
+})
+
+it('creates a coed event, half and half unless changed, then clears the form', async () => {
+  await openSignedIn()
+  const form = formWith('Create event')
+  choose(form, 'Event name', ' Spring Open ')
+  choose(form, 'Date', '2027-03-20')
+  choose(form, 'Division', 'COED')
+  expect(within(form).queryByLabelText('Each team has')).not.toBeInTheDocument()
+
+  choose(form, 'Format', 'TWOS')
+  expect(optionsIn(form, 'Each team has')).toEqual(['1 man + 1 woman'])
+  choose(form, 'Format', 'FOURS')
+  expect(optionsIn(form, 'Each team has')).toEqual(['1 man + 3 women', '2 men + 2 women', '3 men + 1 woman'])
+  expect(within(form).getByLabelText('Each team has')).toHaveValue('2')
+  await click('Create event')
+
+  expect(changes).toEqual([
+    {
+      method: 'POST',
+      path: URL_PATH,
+      body: {
+        type: 'TOURNAMENT', name: 'Spring Open', startsOn: '2027-03-20', format: 'FOURS', division: 'COED',
+        coedMix: { men: 2, women: 2 },
+      },
+    },
+  ])
+  expect(within(form).getByLabelText('Event name')).toHaveValue('')
+  expect(within(form).getByLabelText('Event name')).toHaveFocus()
+  expect(within(form).getByLabelText('Format')).toHaveValue('')
+  expect(within(form).getByLabelText('Division')).toHaveValue('')
+})
+
+it('sends no coed mix for the other divisions', async () => {
+  await openSignedIn()
+  const form = formWith('Create event')
+  choose(form, 'Event name', 'Queens')
+  choose(form, 'Date', '2027-03-20')
+  choose(form, 'Format', 'FOURS')
+  choose(form, 'Division', 'WOMENS')
+  expect(within(form).queryByLabelText('Each team has')).not.toBeInTheDocument()
+  await click('Create event')
+
+  expect(changes).toHaveLength(1)
+  expect(changes[0].body).not.toHaveProperty('coedMix')
+})
+
+it('needs every field', async () => {
+  await openSignedIn()
+  const form = formWith('Create event') as HTMLFormElement
+  const labels = ['Event name', 'Date', 'Format', 'Division']
+  for (const label of labels) expect(within(form).getByLabelText(label)).toBeInvalid()
+})
+
+it('edits an event, starting from what was saved', async () => {
+  await openSignedIn()
+  await click('Edit Sunset')
+  const form = formWith('Save')
+  expect(within(form).getByLabelText('Event name')).toHaveValue('Sunset')
+  expect(within(form).getByLabelText('Date')).toHaveValue('2027-05-01')
+  expect(within(form).getByLabelText('Each team has')).toHaveValue('1')
+
+  choose(form, 'Each team has', '3')
+  await click('Save')
+
+  expect(changes).toMatchObject([
+    { method: 'PUT', path: `${URL_PATH}/sunset-id`, body: { name: 'Sunset', coedMix: { men: 3, women: 1 } } },
+  ])
+  expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+})
+
+it('removes an event only after a second click', async () => {
+  await openSignedIn()
+  await click('Remove Kings')
+  expect(changes).toEqual([])
+  await click('Confirm removing Kings')
+
+  expect(changes).toMatchObject([{ method: 'DELETE', path: `${URL_PATH}/kings-id` }])
+})
