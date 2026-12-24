@@ -1,0 +1,152 @@
+import { useEffect, useId, useState, type ReactNode } from 'react'
+
+type Item = { id: string; name: string }
+
+export type FormProps<T, Request> = {
+  /** Fills in the fields when changing an existing item. */
+  item?: T
+  submitLabel: string
+  /** Resolves to whether the item was saved. */
+  onSave: (request: Request) => Promise<boolean>
+  onCancel?: () => void
+}
+
+type Props<T extends Item, Request> = {
+  heading: string
+  /** What one item is called, such as "player". */
+  noun: string
+  addLabel: string
+  emptyText: string
+  load: () => Promise<{ data?: T[] }>
+  add: (body: Request) => Promise<{ response: Response }>
+  save: (id: string, body: Request) => Promise<{ response: Response }>
+  remove: (id: string) => Promise<{ response: Response }>
+  details: (item: T) => ReactNode
+  form: (props: FormProps<T, Request>) => ReactNode
+}
+
+/** The list from the API, or undefined if it couldn't be loaded. */
+async function fetchItems<T>(load: () => Promise<{ data?: T[] }>): Promise<T[] | undefined> {
+  const { data } = await load().catch(() => ({ data: undefined }))
+  return data
+}
+
+/** An organizer's list of something, with a form to add to it and buttons to edit and remove each item. */
+export function EditableList<T extends Item, Request>(props: Props<T, Request>) {
+  const { heading, noun, addLabel, emptyText, load, add, save, remove, details, form } = props
+  const headingId = useId()
+  const [items, setItems] = useState<T[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState<{ id: string; action: 'edit' | 'remove' } | null>(null)
+
+  function show(latest: T[] | undefined) {
+    if (latest) setItems(latest)
+    setError(latest ? null : `Could not load your ${noun}s.`)
+  }
+
+  // Only once: after that, the list changes when the organizer changes it.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => void fetchItems(load).then(show), [])
+
+  async function change(verb: string, send: () => Promise<{ response: Response }>, alsoFine?: number) {
+    const response = await send().then(
+      (result) => result.response,
+      () => null,
+    )
+    if (!response?.ok && response?.status !== alsoFine) {
+      setError(
+        response?.status === 401
+          ? 'Your sign-in has expired. Sign out and in again.'
+          : `Could not ${verb} the ${noun}. Please try again.`,
+      )
+      return false
+    }
+    setOpen(null)
+    show(await fetchItems(load))
+    return true
+  }
+
+  return (
+    <section className="editable-list" aria-labelledby={headingId}>
+      <h2 id={headingId}>{heading}</h2>
+      {form({ submitLabel: addLabel, onSave: (body) => change('add', () => add(body)) })}
+      {error && (
+        <p className="editable-list__error" role="alert">
+          {error}
+        </p>
+      )}
+      {items === null &&
+        (error ? (
+          <button type="button" className="button" onClick={async () => show(await fetchItems(load))}>
+            Try again
+          </button>
+        ) : (
+          <p>Loading {noun}s…</p>
+        ))}
+      {items?.length === 0 && <p>{emptyText}</p>}
+      {items !== null && items.length > 0 && (
+        <ul className="editable-list__items">
+          {items.map((item) => {
+            const action = open?.id === item.id ? open.action : null
+            if (action === 'edit') {
+              return (
+                <li key={item.id}>
+                  {form({
+                    item,
+                    submitLabel: 'Save',
+                    onCancel: () => setOpen(null),
+                    onSave: (body) => change('save', () => save(item.id, body)),
+                  })}
+                </li>
+              )
+            }
+            return (
+              <li key={item.id}>
+                <span className="editable-list__name">
+                  {item.name}
+                  <span className="editable-list__details">{details(item)}</span>
+                </span>
+                {action === 'remove' ? (
+                  <>
+                    <button
+                      type="button"
+                      className="button"
+                      autoFocus
+                      aria-label={`Confirm removing ${item.name}`}
+                      // A 404 means it was already removed, perhaps on another device.
+                      onClick={() => change('remove', () => remove(item.id), 404)}
+                    >
+                      Yes, remove
+                    </button>
+                    <button type="button" className="button" onClick={() => setOpen(null)}>
+                      Keep
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="button"
+                      aria-label={`Edit ${item.name}`}
+                      onClick={() => setOpen({ id: item.id, action: 'edit' })}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="button"
+                      aria-label={`Remove ${item.name}`}
+                      onClick={() => setOpen({ id: item.id, action: 'remove' })}
+                    >
+                      Remove
+                    </button>
+                  </>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}

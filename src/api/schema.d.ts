@@ -22,6 +22,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/competitions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an event */
+        put: operations["updateCompetition"];
+        post?: never;
+        /** Remove an event */
+        delete: operations["deleteCompetition"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/players": {
         parameters: {
             query?: never;
@@ -34,6 +52,24 @@ export interface paths {
         put?: never;
         /** Add a player */
         post: operations["createPlayer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/competitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your events, latest date first */
+        get: operations["listCompetitions"];
+        put?: never;
+        /** Create an event */
+        post: operations["createCompetition"];
         delete?: never;
         options?: never;
         head?: never;
@@ -101,6 +137,57 @@ export interface components {
              * @enum {string}
              */
             skillLevel: "C" | "B" | "BB" | "A" | "AA" | "AAA";
+        };
+        CoedMix: {
+            /**
+             * Format: int32
+             * @example 2
+             */
+            men: number;
+            /**
+             * Format: int32
+             * @example 2
+             */
+            women: number;
+        };
+        CompetitionRequest: {
+            /** @enum {string} */
+            type: "TOURNAMENT";
+            /** @example Saturday Sunset 4s */
+            name: string;
+            /** Format: date */
+            startsOn: string;
+            /**
+             * @description Sets the team size
+             * @enum {string}
+             */
+            format: "TWOS" | "FOURS";
+            /** @enum {string} */
+            division: "MENS" | "WOMENS" | "COED";
+            /** @description Only for coed. Must add up to the team size. Half and half if left out. */
+            coedMix?: components["schemas"]["CoedMix"];
+        };
+        Competition: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "TOURNAMENT";
+            /** @example Saturday Sunset 4s */
+            name: string;
+            /** Format: date */
+            startsOn: string;
+            /** @enum {string} */
+            format: "TWOS" | "FOURS";
+            /**
+             * Format: int32
+             * @description Follows the format
+             * @example 4
+             */
+            teamSize: number;
+            /** @enum {string} */
+            division: "MENS" | "WOMENS" | "COED";
+            /** @description Only for coed */
+            coedMix?: components["schemas"]["CoedMix"];
         };
         StatusResponse: {
             /** @example volleyball-api */
@@ -211,6 +298,87 @@ export interface operations {
             };
         };
     };
+    updateCompetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompetitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"];
+                };
+            };
+            /** @description Invalid details, or a coed mix that doesn't fit the format */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not one of your events */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteCompetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not one of your events */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listPlayers: {
         parameters: {
             query?: never;
@@ -261,6 +429,71 @@ export interface operations {
                 };
             };
             /** @description Invalid name, gender or skill level */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listCompetitions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Your events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"][];
+                };
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createCompetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompetitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"];
+                };
+            };
+            /** @description Invalid details, or a coed mix that doesn't fit the format */
             400: {
                 headers: {
                     [name: string]: unknown;
