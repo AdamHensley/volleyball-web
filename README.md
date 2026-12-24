@@ -83,13 +83,20 @@ TypeScript 7 yet. The app itself uses TypeScript 7.
 
 ## Sign-in
 
-Organizers sign in with Google, Apple or a link sent to their email, all through
+People sign in with Google, Apple or a link sent to their email, all through
 [Firebase Authentication](https://firebase.google.com/docs/auth/web/start). Firebase keeps them signed
 in on their device and renews the ID token every hour. The API client attaches the token to every
 request, and the API verifies it. Setup steps are in
 [volleyball-api's README](https://github.com/AdamHensley/volleyball-api#sign-in).
 
 To sign in locally, copy the two Firebase values from `.env.staging` to `.env.local`.
+
+## Directors
+
+Only approved directors see **Your events** and **Your players**. Anyone else who signs in can ask to be one, and
+sees whether their request is waiting or was declined. Admins approve, decline and remove directors at `/directors`,
+linked next to their sign-in. The API decides who is an admin and refuses everyone else. See
+[volleyball-api's README](https://github.com/AdamHensley/volleyball-api#directors).
 
 ## Event codes
 
@@ -116,6 +123,8 @@ The policy promises to delete an account within 30 days of a request. That is tw
    ```sql
    DELETE FROM competitions WHERE organizer_id = '<User UID>';
    DELETE FROM players WHERE organizer_id = '<User UID>';
+   DELETE FROM director_requests WHERE account_id = '<User UID>';
+   DELETE FROM director_access WHERE account_id = '<User UID>';
    ```
 
    This removes their teams too.

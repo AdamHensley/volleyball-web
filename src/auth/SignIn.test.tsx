@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import * as firebase from 'firebase/auth'
 import type { User } from 'firebase/auth'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AccountProvider } from './AccountProvider'
 import { SignIn } from './SignIn'
 
 const { auth } = vi.hoisted(() => ({ auth: { currentUser: null as unknown } }))
@@ -15,6 +16,12 @@ const user = { uid: '1', getIdToken: () => Promise.resolve('id-token') } as User
 const fetchMock = vi.fn<(request: Request) => Promise<Response>>()
 let setUser: (user: User | null) => void
 
+const SignInWithAccount = () => (
+  <AccountProvider>
+    <SignIn />
+  </AccountProvider>
+)
+
 function changeUser(next: User | null) {
   auth.currentUser = next
   act(() => setUser(next))
@@ -23,7 +30,7 @@ function changeUser(next: User | null) {
 function openSignedOut() {
   render(
     <StrictMode>
-      <SignIn />
+      <SignInWithAccount />
     </StrictMode>,
   )
   changeUser(null)
@@ -61,7 +68,7 @@ afterEach(() => {
 describe('signed in', () => {
   it('shows who the API says it is, and signs out', async () => {
     fetchMock.mockResolvedValue(Response.json({ id: '1', name: 'Sam Rivera', email: 'sam@example.com' }))
-    render(<SignIn />)
+    render(<SignInWithAccount />)
     changeUser(user)
 
     expect(await screen.findByText('Signed in as Sam Rivera')).toBeInTheDocument()
@@ -73,10 +80,58 @@ describe('signed in', () => {
 
   it('says so when the API does not confirm the sign-in', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 401 }))
-    render(<SignIn />)
+    render(<SignInWithAccount />)
     changeUser(user)
 
     expect(await screen.findByText(/the API didn’t confirm it/)).toBeInTheDocument()
+  })
+})
+
+describe('asking to be a director', () => {
+  const sam = { id: '1', name: 'Sam Rivera', email: 'sam@example.com', director: false, admin: false }
+  const ask = async () =>
+    act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Ask to be a director' })))
+
+  async function openAs(account: object) {
+    fetchMock.mockResolvedValueOnce(Response.json(account))
+    render(<SignInWithAccount />)
+    changeUser(user)
+    await screen.findByText('Signed in as Sam Rivera')
+  }
+
+  it('asks, and says that the request is waiting', async () => {
+    await openAs(sam)
+    fetchMock.mockResolvedValueOnce(Response.json({ ...sam, directorRequest: 'WAITING' }))
+    await ask()
+
+    const request = fetchMock.mock.calls[1][0]
+    expect([request.method, new URL(request.url).pathname]).toEqual(['PUT', '/api/v1/me/director-request'])
+    expect(screen.getByText(/waiting for approval/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ask to be a director' })).not.toBeInTheDocument()
+  })
+
+  it('can ask again after a failure', async () => {
+    await openAs(sam)
+    fetchMock.mockRejectedValueOnce(new Error('offline'))
+    await ask()
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not send your request')
+    expect(screen.getByRole('button', { name: 'Ask to be a director' })).toBeEnabled()
+  })
+
+  it('says when the request was declined', async () => {
+    await openAs({ ...sam, directorRequest: 'DECLINED' })
+    expect(screen.getByText(/was declined/)).toBeInTheDocument()
+  })
+
+  it('offers directors nothing to ask for, and only admins the approval page', async () => {
+    await openAs({ ...sam, director: true, directorRequest: 'APPROVED' })
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    cleanup()
+
+    await openAs({ ...sam, director: true, admin: true })
+    expect(screen.getByRole('link', { name: 'Approve directors' })).toHaveAttribute('href', '/directors')
   })
 })
 

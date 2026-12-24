@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import * as firebase from 'firebase/auth'
 import type { NextOrObserver, User } from 'firebase/auth'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { AccountProvider } from '../auth/AccountProvider'
 import { Events } from './Events'
 
 const { auth } = vi.hoisted(() => ({ auth: { currentUser: null as unknown } }))
@@ -10,6 +11,7 @@ vi.mock('../auth/firebase', () => ({ auth }))
 vi.mock('firebase/auth', { spy: true })
 
 const URL_PATH = '/api/v1/competitions'
+const ana = { id: '1', name: 'Ana', email: 'ana@example.com', director: true, admin: false }
 const sunset = {
   id: 'sunset-id',
   type: 'TOURNAMENT',
@@ -29,14 +31,22 @@ let changes: { method: string; path: string; body: unknown }[]
 let user: User | null
 
 async function fakeApi(request: Request) {
+  if (request.url.endsWith('/api/v1/me')) return Response.json(ana)
   if (request.method === 'GET') return Response.json([sunset, kings])
   const text = await request.text()
   changes.push({ method: request.method, path: new URL(request.url).pathname, body: text ? JSON.parse(text) : null })
   return request.method === 'DELETE' ? new Response(null, { status: 204 }) : Response.json({})
 }
 
+const open = () =>
+  render(
+    <AccountProvider>
+      <Events />
+    </AccountProvider>,
+  )
+
 async function openSignedIn() {
-  render(<Events />)
+  open()
   await screen.findByText('Sunset')
 }
 
@@ -65,7 +75,7 @@ afterEach(() => {
 
 it('shows nothing, and asks for nothing, when signed out', () => {
   user = null
-  const { container } = render(<Events />)
+  const { container } = open()
 
   expect(container).toBeEmptyDOMElement()
   expect(fetch).not.toHaveBeenCalled()

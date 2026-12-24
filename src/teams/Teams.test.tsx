@@ -18,6 +18,7 @@ const jo = { id: 'jo-id', name: 'Jo Park', gender: 'MAN', skillLevel: 'AA' }
 const sam = { id: 'sam-id', name: 'Sam Rivera', gender: 'WOMAN', skillLevel: 'BB' }
 
 let user: User | null
+let director: boolean
 let events: object[]
 let saved: string[][]
 let sent: string[][][]
@@ -26,7 +27,7 @@ let answerSave: () => Promise<Response>
 
 async function fakeApi(request: Request) {
   const path = new URL(request.url).pathname
-  if (path === '/api/v1/me') return Response.json({ id: '1', name: 'Ana', email: 'ana@example.com' })
+  if (path === '/api/v1/me') return Response.json({ id: '1', name: 'Ana', email: 'ana@example.com', director, admin: false })
   if (path === '/api/v1/competitions') return Response.json(events)
   if (path === '/api/v1/players') return Response.json([alex, jo, sam])
   if (path !== '/api/v1/competitions/sunset-id/teams') return new Response(null, { status: 404 })
@@ -49,6 +50,7 @@ const click = async (name: string | RegExp) =>
 
 beforeEach(() => {
   user = { uid: '1' } as User
+  director = true
   events = [event]
   saved = [['alex-id'], []]
   sent = []
@@ -164,6 +166,13 @@ it('says so when the sign-in has expired', async () => {
 it('says so when the event is not theirs', async () => {
   await open('/teams/someone-elses')
   expect(screen.getByRole('alert')).toHaveTextContent('isn’t one of your events')
+})
+
+it('offers to ask, instead of teams, when the person is not a director', async () => {
+  director = false
+  await open()
+  expect(screen.getByRole('button', { name: 'Ask to be a director' })).toBeInTheDocument()
+  expect(fetch).toHaveBeenCalledOnce()
 })
 
 it('offers a sign-in, and asks for nothing, when signed out', async () => {

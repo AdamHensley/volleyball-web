@@ -1,6 +1,6 @@
 import { api } from '../api/client'
 import type { components } from '../api/schema'
-import { SignedInOnly } from '../auth/SignedInOnly'
+import { DirectorsOnly } from '../auth/DirectorsOnly'
 import { EditableList } from '../components/EditableList'
 import { PlayerForm, type PlayerRequest } from './PlayerForm'
 import { SKILL_LEVELS } from './skillLevels'
@@ -12,7 +12,7 @@ const GENDERS: Record<Player['gender'], string> = { WOMAN: 'Woman', MAN: 'Man' }
 /** The organizer's own player list, which they pick from for every event. */
 export function Players() {
   return (
-    <SignedInOnly>
+    <DirectorsOnly>
       <EditableList
         heading="Your players"
         noun="player"
@@ -25,6 +25,6 @@ export function Players() {
         details={(player: Player) => `${GENDERS[player.gender]} · ${SKILL_LEVELS[player.skillLevel]}`}
         form={(props) => <PlayerForm {...props} />}
       />
-    </SignedInOnly>
+    </DirectorsOnly>
   )
 }

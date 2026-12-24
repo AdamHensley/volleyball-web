@@ -22,6 +22,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/director-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ask to be a director
+         * @description An admin sees your name and email address, and decides. Asking again changes nothing.
+         */
+        put: operations["requestDirector"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/competitions/{id}": {
         parameters: {
             query?: never;
@@ -97,6 +117,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/directors/{accountId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a waiting request */
+        post: operations["declineDirector"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/directors/{accountId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a request, even one that was declined */
+        post: operations["approveDirector"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/status": {
         parameters: {
             query?: never;
@@ -121,7 +175,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in organizer */
+        /** The signed-in person, and what they may do */
         get: operations["getMe"];
         put?: never;
         post?: never;
@@ -146,6 +200,46 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/directors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Waiting requests, then directors, then declined requests
+         * @description Admins are directors without being listed, unless they also asked or had events before.
+         */
+        get: operations["listDirectors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/directors/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a director
+         * @description Takes effect at once. Their events and players are kept, their events still open with their codes, and they can ask again.
+         */
+        delete: operations["removeDirector"];
         options?: never;
         head?: never;
         patch?: never;
@@ -178,6 +272,26 @@ export interface components {
              * @enum {string}
              */
             skillLevel: "C" | "B" | "BB" | "A" | "AA" | "AAA";
+        };
+        Account: {
+            /**
+             * @description Permanent ID of the account
+             * @example Xk2pQ9vLr3TzWb7NfY1cHd5sJgA2
+             */
+            id: string;
+            /** @example Sam Rivera */
+            name: string;
+            /** @example sam@example.com */
+            email: string;
+            /** @description Can keep a player list and run events. Always true for an admin. */
+            director: boolean;
+            /** @description Can approve and remove directors */
+            admin: boolean;
+            /**
+             * @description Their request to be a director. Left out if they haven't asked.
+             * @enum {string}
+             */
+            directorRequest?: "WAITING" | "APPROVED" | "DECLINED";
         };
         CoedMix: {
             /**
@@ -250,16 +364,23 @@ export interface components {
             /** @example UP */
             status: string;
         };
-        Organizer: {
+        DirectorAccount: {
+            /** @example Xk2pQ9vLr3TzWb7NfY1cHd5sJgA2 */
+            accountId: string;
+            /** @description Left out for directors from before approval was needed, who never asked */
+            name?: string;
+            /** @description Left out for directors from before approval was needed, who never asked */
+            email?: string;
             /**
-             * @description Permanent ID of the account
-             * @example Xk2pQ9vLr3TzWb7NfY1cHd5sJgA2
+             * @description APPROVED for every current director
+             * @enum {string}
              */
-            id: string;
-            /** @example Sam Rivera */
-            name: string;
-            /** @example sam@example.com */
-            email: string;
+            status: "WAITING" | "APPROVED" | "DECLINED";
+            /**
+             * Format: date-time
+             * @description When they became a director, or when they asked if they aren't one
+             */
+            since: string;
         };
     };
     responses: never;
@@ -308,6 +429,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Not a director */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Not on your list */
             404: {
                 headers: {
@@ -342,8 +470,42 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Not a director */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Not on your list */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requestDirector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Asked, now or before */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -389,6 +551,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Not a director */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Not one of your events */
             404: {
                 headers: {
@@ -418,6 +587,13 @@ export interface operations {
             };
             /** @description Missing, expired or invalid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a director */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -454,6 +630,13 @@ export interface operations {
             };
             /** @description Missing, expired or invalid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a director */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -506,6 +689,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Not a director */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Not one of your events */
             404: {
                 headers: {
@@ -535,6 +725,13 @@ export interface operations {
             };
             /** @description Missing, expired or invalid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a director */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -578,6 +775,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Not a director */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     listCompetitions: {
@@ -600,6 +804,13 @@ export interface operations {
             };
             /** @description Missing, expired or invalid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a director */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -643,6 +854,95 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Not a director */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    declineDirector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Declined */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No request from this person is waiting */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approveDirector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Now a director */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This person hasn't asked */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     getStatus: {
@@ -680,7 +980,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Organizer"];
+                    "application/json": components["schemas"]["Account"];
                 };
             };
             /** @description Missing, expired or invalid token */
@@ -713,6 +1013,81 @@ export interface operations {
                 };
             };
             /** @description No such code, or the event is over */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listDirectors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Everyone */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectorAccount"][];
+                };
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeDirector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No longer a director */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a director */
             404: {
                 headers: {
                     [name: string]: unknown;
