@@ -110,6 +110,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/join/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The event with this code
+         * @description Needs no sign-in. Ignores case, spaces and dashes in the code.
+         */
+        get: operations["joinCompetition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -188,6 +208,11 @@ export interface components {
             division: "MENS" | "WOMENS" | "COED";
             /** @description Only for coed */
             coedMix?: components["schemas"]["CoedMix"];
+            /**
+             * @description Opens the event without an account. Left out once the event is over.
+             * @example K7MP2XQ9
+             */
+            joinCode?: string;
         };
         StatusResponse: {
             /** @example volleyball-api */
@@ -549,6 +574,35 @@ export interface operations {
             };
             /** @description Missing, expired or invalid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    joinCompetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"];
+                };
+            };
+            /** @description No such code, or the event is over */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
