@@ -91,6 +91,12 @@ request, and the API verifies it. Setup steps are in
 
 To sign in locally, copy the two Firebase values from `.env.staging` to `.env.local`.
 
+## Event codes
+
+Every event has an 8-character code. Its organizer shares it from **Your events**, as text, a link or a QR
+code. `/join?code=<code>` shows the event to anyone, without an account, and the home page has a field to
+type it in. The API makes the codes and decides when they stop working, which is the day after the event.
+
 ## Privacy policy
 
 [`privacy.html`](privacy.html) is served at `/privacy`, and Google's sign-in consent screen links to it.

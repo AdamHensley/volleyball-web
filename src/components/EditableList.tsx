@@ -22,6 +22,8 @@ type Props<T extends Item, Request> = {
   save: (id: string, body: Request) => Promise<{ response: Response }>
   remove: (id: string) => Promise<{ response: Response }>
   details: (item: T) => ReactNode
+  /** What the Share button opens. Items without anything to share have no button. */
+  share?: (item: T) => ReactNode
   form: (props: FormProps<T, Request>) => ReactNode
 }
 
@@ -33,11 +35,11 @@ async function fetchItems<T>(load: () => Promise<{ data?: T[] }>): Promise<T[] |
 
 /** An organizer's list of something, with a form to add to it and buttons to edit and remove each item. */
 export function EditableList<T extends Item, Request>(props: Props<T, Request>) {
-  const { heading, noun, addLabel, emptyText, load, add, save, remove, details, form } = props
+  const { heading, noun, addLabel, emptyText, load, add, save, remove, details, share, form } = props
   const headingId = useId()
   const [items, setItems] = useState<T[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [open, setOpen] = useState<{ id: string; action: 'edit' | 'remove' } | null>(null)
+  const [open, setOpen] = useState<{ id: string; action: 'edit' | 'remove' | 'share' } | null>(null)
 
   function show(latest: T[] | undefined) {
     if (latest) setItems(latest)
@@ -100,6 +102,7 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
                 </li>
               )
             }
+            const shared = share?.(item)
             return (
               <li key={item.id}>
                 <span className="editable-list__name">
@@ -107,7 +110,7 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
                   <span className="editable-list__details">{details(item)}</span>
                 </span>
                 {action === 'remove' ? (
-                  <>
+                  <div className="editable-list__actions">
                     <button
                       type="button"
                       className="button"
@@ -121,9 +124,20 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
                     <button type="button" className="button" onClick={() => setOpen(null)}>
                       Keep
                     </button>
-                  </>
+                  </div>
                 ) : (
-                  <>
+                  <div className="editable-list__actions">
+                    {shared && (
+                      <button
+                        type="button"
+                        className="button"
+                        aria-label={`Share ${item.name}`}
+                        aria-expanded={action === 'share'}
+                        onClick={() => setOpen(action === 'share' ? null : { id: item.id, action: 'share' })}
+                      >
+                        Share
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="button"
@@ -140,8 +154,9 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
                     >
                       Remove
                     </button>
-                  </>
+                  </div>
                 )}
+                {action === 'share' && shared}
               </li>
             )
           })}

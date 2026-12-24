@@ -142,9 +142,15 @@ a {
 }
 
 .editable-list__name {
-  flex: 1 1 6rem;
+  /* Wide enough that the buttons go below the text when there are three on a phone. */
+  flex: 1 1 10rem;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.editable-list__actions {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .editable-list__details {
@@ -182,6 +188,62 @@ a {
 .item-form__buttons {
   display: flex;
   gap: 0.5rem;
+}
+
+.join-form {
+  width: min(20rem, 100%);
+  margin: 0 auto 1.5rem;
+  text-align: left;
+}
+
+.join-form__row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.join-form input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid #8a8a8a;
+  border-radius: 0.375rem;
+  background: Field;
+  color: FieldText;
+  /* Below 16px, iOS zooms in when the field gets focus. */
+  font: inherit;
+  text-transform: uppercase;
+}
+
+.joined-event h2 {
+  margin: 1.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.joined-event .button {
+  margin: 0 auto;
+}
+
+.joined-event .join-form .button {
+  margin: 0;
+}
+
+.joined-event__next {
+  opacity: 0.8;
+}
+
+.share-event {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  text-align: center;
+}
+
+.share-event__code {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
 }
 
 .button {

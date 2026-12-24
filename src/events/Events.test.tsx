@@ -19,9 +19,10 @@ const sunset = {
   teamSize: 4,
   division: 'COED',
   coedMix: { men: 1, women: 3 },
+  joinCode: 'K7MP2XQ9',
 }
 const kings = {
-  ...sunset, id: 'kings-id', name: 'Kings', startsOn: '2027-04-01', format: 'TWOS', teamSize: 2, division: 'MENS', coedMix: null,
+  ...sunset, id: 'kings-id', name: 'Kings', startsOn: '2027-04-01', format: 'TWOS', teamSize: 2, division: 'MENS', coedMix: null, joinCode: null,
 }
 
 let changes: { method: string; path: string; body: unknown }[]
@@ -146,6 +147,33 @@ it('edits an event, starting from what was saved', async () => {
     { method: 'PUT', path: `${URL_PATH}/sunset-id`, body: { name: 'Sunset', coedMix: { men: 3, women: 1 } } },
   ])
   expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+})
+
+it('shares an event by code, QR and link until it is over', async () => {
+  const writeText = vi.fn(() => Promise.resolve())
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+  await openSignedIn()
+  // Kings is over, so the API sends no code for it.
+  expect(screen.queryByRole('button', { name: 'Share Kings' })).not.toBeInTheDocument()
+
+  await click('Share Sunset')
+  expect(screen.getByText('K7MP-2XQ9')).toBeInTheDocument()
+  expect(screen.getByTitle('QR code that opens Sunset')).toBeInTheDocument()
+  await click('Copy link')
+  expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/join?code=K7MP2XQ9`)
+  expect(screen.getByText('Link copied.')).toBeInTheDocument()
+
+  await click('Share Sunset')
+  expect(screen.queryByText('K7MP-2XQ9')).not.toBeInTheDocument()
+})
+
+it('shows the link when it cannot be copied', async () => {
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: () => Promise.reject(new Error()) } })
+  await openSignedIn()
+  await click('Share Sunset')
+  await click('Copy link')
+
+  expect(screen.getByText(/\/join\?code=K7MP2XQ9/)).toBeInTheDocument()
 })
 
 it('removes an event only after a second click', async () => {

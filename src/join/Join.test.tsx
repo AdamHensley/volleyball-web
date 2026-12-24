@@ -1,0 +1,80 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import App from '../App'
+
+vi.mock('../auth/firebase', () => ({ auth: null }))
+
+const event = {
+  id: 'sunset-id',
+  type: 'TOURNAMENT',
+  name: 'Sunset',
+  startsOn: '2027-05-01',
+  format: 'TWOS',
+  teamSize: 2,
+  division: 'WOMENS',
+  coedMix: null,
+  joinCode: 'K7MP2XQ9',
+}
+
+const fetchMock = vi.fn<(request: Request) => Promise<Response>>()
+
+beforeEach(() => vi.stubGlobal('fetch', fetchMock))
+afterEach(() => {
+  vi.unstubAllGlobals()
+  fetchMock.mockReset()
+  window.history.replaceState(null, '', '/')
+})
+
+const open = (address: string) => {
+  window.history.replaceState(null, '', address)
+  render(<App />)
+}
+
+it('opens the event in the link', async () => {
+  fetchMock.mockResolvedValue(Response.json(event))
+  open('/join?code=K7MP-2XQ9')
+
+  expect(await screen.findByRole('heading', { name: 'Sunset' })).toBeInTheDocument()
+  expect(screen.getByText(/May 1, 2027 · Women’s 2s/)).toBeInTheDocument()
+  expect(new URL(fetchMock.mock.calls[0][0].url).pathname).toBe('/api/v1/join/K7MP-2XQ9')
+})
+
+it('asks for another code when no event has this one', async () => {
+  fetchMock.mockResolvedValue(new Response(null, { status: 404 }))
+  open('/join?code=AAAAAAAA')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('No event has this code')
+  expect(screen.getByLabelText('Have an event code?')).toBeInTheDocument()
+})
+
+it('asks for a code, without calling the API, when the link has none', async () => {
+  open('/join')
+
+  expect(await screen.findByLabelText('Have an event code?')).toBeInTheDocument()
+  expect(fetchMock).not.toHaveBeenCalled()
+})
+
+it('can try again after a failure', async () => {
+  fetchMock.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(Response.json(event))
+  open('/join?code=K7MP2XQ9')
+  const retry = await screen.findByRole('button', { name: 'Try again' })
+  await act(async () => void fireEvent.click(retry))
+
+  expect(screen.getByRole('heading', { name: 'Sunset' })).toBeInTheDocument()
+})
+
+it('takes a typed code from the home page, with or without a dash', async () => {
+  fetchMock.mockResolvedValue(Response.json({ status: 'UP', version: '1' }))
+  open('/')
+  await screen.findByText(/API UP/)
+  const input = screen.getByLabelText('Have an event code?')
+
+  expect(input).toHaveAttribute('name', 'code')
+  expect(input.closest('form')).toHaveAttribute('action', '/join')
+  for (const code of ['K7MP2XQ9', 'k7mp-2xq9', ' K7MP 2XQ9 ']) {
+    fireEvent.change(input, { target: { value: code } })
+    expect(input).toBeValid()
+  }
+  fireEvent.change(input, { target: { value: 'K7MP' } })
+  expect(input).toBeInvalid()
+})
