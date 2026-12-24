@@ -97,6 +97,12 @@ Every event has an 8-character code. Its organizer shares it from **Your events*
 code. `/join?code=<code>` shows the event to anyone, without an account, and the home page has a field to
 type it in. The API makes the codes and decides when they stop working, which is the day after the event.
 
+## Teams
+
+`/teams/<event ID>` is where an organizer builds an event's teams, opened with **Teams** in **Your events**.
+Players are dragged with [dnd kit](https://dndkit.com), or chosen with a tap and then placed with another.
+Every change is saved. Teams that break the event's size or coed mix are saved too, with a warning.
+
 ## Privacy policy
 
 [`privacy.html`](privacy.html) is served at `/privacy`, and Google's sign-in consent screen links to it.
@@ -111,6 +117,8 @@ The policy promises to delete an account within 30 days of a request. That is tw
    DELETE FROM competitions WHERE organizer_id = '<User UID>';
    DELETE FROM players WHERE organizer_id = '<User UID>';
    ```
+
+   This removes their teams too.
 
 ## Observability
 

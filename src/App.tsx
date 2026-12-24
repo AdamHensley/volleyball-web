@@ -5,10 +5,31 @@ import { codeInAddress } from './join/joinCode'
 import { JoinedEvent } from './join/JoinedEvent'
 import { JoinForm } from './join/JoinForm'
 import { Players } from './players/Players'
+import { Teams } from './teams/Teams'
+import { eventIdInAddress } from './teams/teamsPath'
 
 function App() {
   const code = codeInAddress()
-  return code === null ? <Home /> : <Join code={code} />
+  if (code !== null) return <Join code={code} />
+  const eventId = eventIdInAddress()
+  if (eventId !== null) return <EventTeams eventId={eventId} />
+  return <Home />
+}
+
+function EventTeams({ eventId }: { eventId: string }) {
+  return (
+    <main className="app app--wide">
+      <h1>Sandbagger Sport</h1>
+      <p>
+        <a href="/">Back to your events</a>
+      </p>
+      <Teams eventId={eventId} />
+      <SignIn />
+      <footer className="footer">
+        <a href="/">Home</a> · <a href="/privacy">Privacy policy</a>
+      </footer>
+    </main>
+  )
 }
 
 function Join({ code }: { code: string }) {
@@ -32,7 +53,8 @@ function Home() {
       </p>
       <p>
         Sandbagger Sport helps organizers run beach volleyball events. Sign in to create
-        events and keep a private list of your players and their skill levels. Teams, brackets and live scores are on the way.
+        events, keep a private list of your players and their skill levels, and put them on teams. Brackets and
+        live scores are on the way.
       </p>
       <JoinForm />
       <SignIn />

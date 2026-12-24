@@ -24,6 +24,8 @@ type Props<T extends Item, Request> = {
   details: (item: T) => ReactNode
   /** What the Share button opens. Items without anything to share have no button. */
   share?: (item: T) => ReactNode
+  /** A page about the item, linked next to its buttons. */
+  link?: { label: string; href: (item: T) => string }
   form: (props: FormProps<T, Request>) => ReactNode
 }
 
@@ -35,7 +37,7 @@ async function fetchItems<T>(load: () => Promise<{ data?: T[] }>): Promise<T[] |
 
 /** An organizer's list of something, with a form to add to it and buttons to edit and remove each item. */
 export function EditableList<T extends Item, Request>(props: Props<T, Request>) {
-  const { heading, noun, addLabel, emptyText, load, add, save, remove, details, share, form } = props
+  const { heading, noun, addLabel, emptyText, load, add, save, remove, details, share, link, form } = props
   const headingId = useId()
   const [items, setItems] = useState<T[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -127,6 +129,11 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
                   </div>
                 ) : (
                   <div className="editable-list__actions">
+                    {link && (
+                      <a className="button" href={link.href(item)} aria-label={`${link.label} for ${item.name}`}>
+                        {link.label}
+                      </a>
+                    )}
                     {shared && (
                       <button
                         type="button"

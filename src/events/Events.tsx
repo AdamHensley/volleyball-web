@@ -5,6 +5,7 @@ import { describe, type Competition } from './describe'
 import { EventForm } from './EventForm'
 import type { CompetitionRequest } from './options'
 import { ShareEvent } from './ShareEvent'
+import { teamsPath } from '../teams/teamsPath'
 
 /** The events that the organizer runs. The API calls them competitions, because leagues will be another kind. */
 export function Events() {
@@ -21,6 +22,7 @@ export function Events() {
         remove={(id) => api.DELETE('/api/v1/competitions/{id}', { params: { path: { id } } })}
         details={describe}
         share={({ name, joinCode }: Competition) => joinCode && <ShareEvent name={name} code={joinCode} />}
+        link={{ label: 'Teams', href: ({ id }) => teamsPath(id) }}
         form={(props) => <EventForm {...props} />}
       />
     </SignedInOnly>
