@@ -229,6 +229,27 @@ a {
   overflow-wrap: anywhere;
 }
 
+.joined-event h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.joined-event__players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 0.5rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.joined-event__players li {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #8a8a8a66;
+  border-radius: 0.375rem;
+  overflow-wrap: anywhere;
+}
+
 .joined-event .button {
   margin: 0 auto;
 }

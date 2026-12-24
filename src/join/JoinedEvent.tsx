@@ -1,15 +1,32 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
+import type { components } from '../api/schema'
 import { describe, type Competition } from '../events/describe'
 import { JoinForm } from './JoinForm'
 
-type State = Competition | 'loading' | 'not-found' | 'failed'
+type ListedPlayer = components['schemas']['ListedPlayer']
+// The event still opens when only its players fail to load.
+type Joined = { event: Competition; players: ListedPlayer[] | 'failed' }
+type State = Joined | 'loading' | 'not-found' | 'failed'
 
 async function findEvent(code: string): Promise<State> {
   if (!code) return 'not-found'
   try {
-    const { data, response } = await api.GET('/api/v1/join/{code}', { params: { path: { code } } })
-    return data ?? (response.status === 404 ? 'not-found' : 'failed')
+    const [{ data: event, response }, players] = await Promise.all([
+      api.GET('/api/v1/join/{code}', { params: { path: { code } } }),
+      findPlayers(code),
+    ])
+    if (event) return { event, players }
+    return response.status === 404 ? 'not-found' : 'failed'
+  } catch {
+    return 'failed'
+  }
+}
+
+async function findPlayers(code: string): Promise<Joined['players']> {
+  try {
+    const { data } = await api.GET('/api/v1/join/{code}/players', { params: { path: { code } } })
+    return data ?? 'failed'
   } catch {
     return 'failed'
   }
@@ -17,12 +34,12 @@ async function findEvent(code: string): Promise<State> {
 
 /** What players and spectators see when they open an event with its code. */
 export function JoinedEvent({ code }: { code: string }) {
-  const [event, setEvent] = useState<State>('loading')
-  const load = useCallback(() => void findEvent(code).then(setEvent), [code])
+  const [state, setState] = useState<State>('loading')
+  const load = useCallback(() => void findEvent(code).then(setState), [code])
   useEffect(load, [load])
 
-  if (event === 'loading') return <p role="status">Opening the event…</p>
-  if (event === 'failed') {
+  if (state === 'loading') return <p role="status">Opening the event…</p>
+  if (state === 'failed') {
     return (
       <div className="joined-event">
         <p role="alert">Could not open the event. Check your connection and try again.</p>
@@ -32,7 +49,7 @@ export function JoinedEvent({ code }: { code: string }) {
       </div>
     )
   }
-  if (event === 'not-found') {
+  if (state === 'not-found') {
     return (
       <div className="joined-event">
         <p role="alert">
@@ -42,11 +59,38 @@ export function JoinedEvent({ code }: { code: string }) {
       </div>
     )
   }
+  const { event, players } = state
   return (
     <section className="joined-event">
       <h2>{event.name}</h2>
       <p>{describe(event)}</p>
+      <Players players={players} onRetry={load} />
       <p className="joined-event__next">Teams, brackets and live scores will show up here.</p>
     </section>
+  )
+}
+
+function Players({ players, onRetry }: { players: Joined['players']; onRetry: () => void }) {
+  if (players === 'failed') {
+    return (
+      <>
+        <p role="alert">Could not load the players.</p>
+        <button type="button" className="button" onClick={onRetry}>
+          Try again
+        </button>
+      </>
+    )
+  }
+  if (players.length === 0) return <p>No players yet.</p>
+  return (
+    <>
+      <h3>Players ({players.length})</h3>
+      <ul className="joined-event__players">
+        {/* Names can repeat, and the list is only ever replaced as a whole. */}
+        {players.map(({ name }, index) => (
+          <li key={index}>{name}</li>
+        ))}
+      </ul>
+    </>
   )
 }

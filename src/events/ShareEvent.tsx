@@ -24,7 +24,8 @@ export function ShareEvent({ name, code }: Props) {
       <QRCodeSVG value={link} size={192} marginSize={4} title={`QR code that opens ${name}`} />
       <p className="share-event__code">{readableCode(code)}</p>
       <p>
-        Anyone with this code can see the event, without an account. It works until the day after the event.
+        Anyone with this code can see the event and the names of the players on its teams, without an account. It
+        works until the day after the event.
       </p>
       <button type="button" className="button" onClick={copy}>
         Copy link
