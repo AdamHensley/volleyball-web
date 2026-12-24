@@ -1,0 +1,174 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import * as firebase from 'firebase/auth'
+import type { NextOrObserver, User } from 'firebase/auth'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import App from '../App'
+
+const { auth } = vi.hoisted(() => ({ auth: { currentUser: null as unknown } }))
+
+vi.mock('../auth/firebase', () => ({ auth }))
+vi.mock('firebase/auth', { spy: true })
+
+const event = {
+  id: 'sunset-id', type: 'TOURNAMENT', name: 'Sunset', startsOn: '2027-05-01', format: 'TWOS', teamSize: 2,
+  division: 'COED', coedMix: { men: 1, women: 1 }, joinCode: 'K7MP2XQ9',
+}
+const alex = { id: 'alex-id', name: 'Alex Kim', gender: 'MAN', skillLevel: 'C' }
+const jo = { id: 'jo-id', name: 'Jo Park', gender: 'MAN', skillLevel: 'AA' }
+const sam = { id: 'sam-id', name: 'Sam Rivera', gender: 'WOMAN', skillLevel: 'BB' }
+
+let user: User | null
+let events: object[]
+let saved: string[][]
+let sent: string[][][]
+/** Answers each save. Tests replace it to hold a save back or fail it. */
+let answerSave: () => Promise<Response>
+
+async function fakeApi(request: Request) {
+  const path = new URL(request.url).pathname
+  if (path === '/api/v1/me') return Response.json({ id: '1', name: 'Ana', email: 'ana@example.com' })
+  if (path === '/api/v1/competitions') return Response.json(events)
+  if (path === '/api/v1/players') return Response.json([alex, jo, sam])
+  if (path !== '/api/v1/competitions/sunset-id/teams') return new Response(null, { status: 404 })
+  if (request.method === 'PUT') {
+    const body = (await request.json()) as { teams: { playerIds: string[] }[] }
+    sent.push(body.teams.map((team) => team.playerIds))
+    return answerSave()
+  }
+  return Response.json({ teams: saved.map((playerIds) => ({ playerIds })) })
+}
+
+async function open(path = '/teams/sunset-id') {
+  window.history.replaceState(null, '', path)
+  await act(async () => void render(<App />))
+}
+
+const area = (name: string) => within(screen.getByRole('region', { name }))
+const click = async (name: string | RegExp) =>
+  act(async () => void fireEvent.click(screen.getByRole('button', { name })))
+
+beforeEach(() => {
+  user = { uid: '1' } as User
+  events = [event]
+  saved = [['alex-id'], []]
+  sent = []
+  answerSave = () => Promise.resolve(Response.json({}))
+  vi.stubGlobal('fetch', vi.fn(fakeApi))
+  vi.mocked(firebase.onAuthStateChanged).mockImplementation((_auth, listener: NextOrObserver<User>) => {
+    if (typeof listener === 'function') listener(user)
+    return () => {}
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.resetAllMocks()
+  window.history.replaceState(null, '', '/')
+})
+
+it('opens from the event list', async () => {
+  await open('/')
+  expect(screen.getByRole('link', { name: 'Teams for Sunset' })).toHaveAttribute('href', '/teams/sunset-id')
+})
+
+it('shows the saved teams and who is left', async () => {
+  await open()
+
+  expect(area('Team 1').getByRole('button', { name: /Alex Kim/ })).toHaveTextContent('Man · C / Rec')
+  expect(area('Team 1').getByText('Needs 1 more woman')).toBeInTheDocument()
+  expect(area('Team 2').getByText('Needs 1 more man and 1 more woman')).toBeInTheDocument()
+  expect(area('Not on a team').getByRole('heading')).toHaveTextContent('Not on a team (2)')
+  expect(screen.getByText('0 of 2 teams ready')).toBeInTheDocument()
+})
+
+it('puts a player on a team with two taps, and saves it', async () => {
+  await open()
+  await click(/Sam Rivera/)
+  expect(screen.getByRole('button', { name: /^Sam Rivera/ })).toHaveAttribute('aria-pressed', 'true')
+  await click('Put Sam Rivera on Team 1')
+
+  expect(sent).toEqual([[['alex-id', 'sam-id'], []]])
+  expect(area('Team 1').getByText('✓ Ready')).toBeInTheDocument()
+  expect(screen.getByText('1 of 2 teams ready')).toBeInTheDocument()
+  expect(area('Not on a team').queryByText('Sam Rivera')).not.toBeInTheDocument()
+})
+
+it('warns about the coed mix, but still saves', async () => {
+  await open()
+  await click(/Jo Park/)
+  await click('Put Jo Park on Team 1')
+
+  expect(area('Team 1').getByText('Needs 1 more woman')).toBeInTheDocument()
+  expect(area('Team 1').getByText('Has 1 man too many')).toBeInTheDocument()
+  expect(sent).toEqual([[['alex-id', 'jo-id'], []]])
+})
+
+it('takes a player off, starts a new team and removes a team', async () => {
+  await open()
+  await click(/Alex Kim/)
+  await click('Take Alex Kim off their team')
+  await click(/Alex Kim/)
+  await click('Put Alex Kim on a new team')
+  await click('Remove Team 1')
+  await click('Add team')
+
+  expect(sent).toEqual([[[], []], [[], [], ['alex-id']], [[], ['alex-id']], [[], ['alex-id'], []]])
+})
+
+it('hides players who can’t enter the division, but not from a team they’re on', async () => {
+  events = [{ ...event, division: 'WOMENS', coedMix: null }]
+  await open()
+
+  expect(area('Team 1').getByText('Women’s teams can’t have men')).toBeInTheDocument()
+  expect(screen.queryByText('Jo Park')).not.toBeInTheDocument()
+  expect(screen.getByText(/Not shown: 1 player who/)).toBeInTheDocument()
+})
+
+it('sends changes one at a time, and the newest one last', async () => {
+  const answers: ((response: Response) => void)[] = []
+  answerSave = () => new Promise((resolve) => answers.push(resolve))
+  await open()
+  await click('Add team')
+  await click('Add team')
+  await click('Add team')
+  expect(sent).toHaveLength(1)
+
+  await act(async () => answers[0](Response.json({})))
+  expect(sent.map((lineup) => lineup.length)).toEqual([3, 5])
+  expect(screen.getByText('Saving…')).toBeInTheDocument()
+  await act(async () => answers[1](Response.json({})))
+  expect(sent).toHaveLength(2)
+  expect(screen.queryByText('Saving…')).not.toBeInTheDocument()
+})
+
+it('keeps a change that could not be saved, and tries again', async () => {
+  answerSave = () => Promise.reject(new TypeError('offline'))
+  await open()
+  await click('Add team')
+  expect(screen.getByRole('alert')).toHaveTextContent('Could not save')
+  expect(screen.getByRole('region', { name: 'Team 3' })).toBeInTheDocument()
+
+  answerSave = () => Promise.resolve(Response.json({}))
+  await click('Try again')
+  expect(sent.at(-1)).toHaveLength(3)
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+it('says so when the sign-in has expired', async () => {
+  answerSave = () => Promise.resolve(new Response(null, { status: 401 }))
+  await open()
+  await click('Add team')
+  expect(screen.getByRole('alert')).toHaveTextContent('sign-in has expired')
+})
+
+it('says so when the event is not theirs', async () => {
+  await open('/teams/someone-elses')
+  expect(screen.getByRole('alert')).toHaveTextContent('isn’t one of your events')
+})
+
+it('offers a sign-in, and asks for nothing, when signed out', async () => {
+  user = null
+  await open()
+  expect(screen.getByRole('button', { name: /Google/ })).toBeInTheDocument()
+  expect(fetch).not.toHaveBeenCalled()
+})
