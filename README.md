@@ -94,7 +94,7 @@ To sign in locally, copy the two Firebase values from `.env.staging` to `.env.lo
 ## Event codes
 
 Every event has an 8-character code. Its organizer shares it from **Your events**, as text, a link or a QR
-code. `/join?code=<code>` shows the event to anyone, without an account, and the home page has a field to
+code. `/join?code=<code>` shows the event and the names of its players to anyone, without an account, and the home page has a field to
 type it in. The API makes the codes and decides when they stop working, which is the day after the event.
 
 ## Teams
@@ -102,6 +102,7 @@ type it in. The API makes the codes and decides when they stop working, which is
 `/teams/<event ID>` is where an organizer builds an event's teams, opened with **Teams** in **Your events**.
 Players are dragged with [dnd kit](https://dndkit.com), or chosen with a tap and then placed with another.
 Every change is saved. Teams that break the event's size or coed mix are saved too, with a warning.
+People with the event's code see the names of everyone on a team in one list, but not the teams.
 
 ## Privacy policy
 
