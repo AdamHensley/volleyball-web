@@ -1,5 +1,5 @@
 import { api } from '../api/client'
-import { SignedInOnly } from '../auth/SignedInOnly'
+import { DirectorsOnly } from '../auth/DirectorsOnly'
 import { EditableList } from '../components/EditableList'
 import { describe, type Competition } from './describe'
 import { EventForm } from './EventForm'
@@ -10,7 +10,7 @@ import { teamsPath } from '../teams/teamsPath'
 /** The events that the organizer runs. The API calls them competitions, because leagues will be another kind. */
 export function Events() {
   return (
-    <SignedInOnly>
+    <DirectorsOnly>
       <EditableList
         heading="Your events"
         noun="event"
@@ -25,6 +25,6 @@ export function Events() {
         link={{ label: 'Teams', href: ({ id }) => teamsPath(id) }}
         form={(props) => <EventForm {...props} />}
       />
-    </SignedInOnly>
+    </DirectorsOnly>
   )
 }
