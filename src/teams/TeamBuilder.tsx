@@ -103,6 +103,9 @@ export function TeamBuilder({ event, players, lineup: initial }: Props) {
       }}
     >
       <p>Drag players onto teams. On a phone, press and hold first. You can also tap a player, then tap where they go.</p>
+      <p className="teams__hint">
+        People with the event’s code see the names of everyone on a team, but not who is on which team.
+      </p>
       <SaveStatus state={state} onRetry={retry} />
       <div className="teams__board">
         <DropArea place="none" label="Not on a team">
