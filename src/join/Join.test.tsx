@@ -25,18 +25,44 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
+/** Answers with the event and these players, depending on the address. */
+const respond = (players: () => Response) =>
+  fetchMock.mockImplementation(async ({ url }) => (url.endsWith('/players') ? players() : Response.json(event)))
+
 const open = (address: string) => {
   window.history.replaceState(null, '', address)
   render(<App />)
 }
 
 it('opens the event in the link', async () => {
-  fetchMock.mockResolvedValue(Response.json(event))
+  respond(() => Response.json([]))
   open('/join?code=K7MP-2XQ9')
 
   expect(await screen.findByRole('heading', { name: 'Sunset' })).toBeInTheDocument()
   expect(screen.getByText(/May 1, 2027 · Women’s 2s/)).toBeInTheDocument()
   expect(new URL(fetchMock.mock.calls[0][0].url).pathname).toBe('/api/v1/join/K7MP-2XQ9')
+  expect(screen.getByText('No players yet.')).toBeInTheDocument()
+})
+
+it('lists the players, even when two share a name', async () => {
+  respond(() => Response.json([{ name: 'Alex' }, { name: 'Sam Rivera' }, { name: 'Sam Rivera' }]))
+  open('/join?code=K7MP2XQ9')
+
+  expect(await screen.findByRole('heading', { name: 'Players (3)' })).toBeInTheDocument()
+  expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Alex', 'Sam Rivera', 'Sam Rivera'])
+})
+
+it('still shows the event when its players fail to load, and can try again', async () => {
+  let players = new Response(null, { status: 500 })
+  respond(() => players)
+  open('/join?code=K7MP2XQ9')
+
+  expect(await screen.findByRole('heading', { name: 'Sunset' })).toBeInTheDocument()
+  expect(screen.getByRole('alert')).toHaveTextContent('Could not load the players')
+  players = Response.json([{ name: 'Alex' }])
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Try again' })))
+
+  expect(screen.getByText('Alex')).toBeInTheDocument()
 })
 
 it('asks for another code when no event has this one', async () => {
@@ -55,9 +81,10 @@ it('asks for a code, without calling the API, when the link has none', async () 
 })
 
 it('can try again after a failure', async () => {
-  fetchMock.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(Response.json(event))
+  fetchMock.mockRejectedValue(new Error('offline'))
   open('/join?code=K7MP2XQ9')
   const retry = await screen.findByRole('button', { name: 'Try again' })
+  respond(() => Response.json([]))
   await act(async () => void fireEvent.click(retry))
 
   expect(screen.getByRole('heading', { name: 'Sunset' })).toBeInTheDocument()

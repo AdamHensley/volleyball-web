@@ -205,6 +205,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/join/{code}/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The names of the players in the event with this code
+         * @description Everyone the organizer has put on a team, by name. Needs no sign-in, and doesn't say who is on which team.
+         */
+        get: operations["listJoinedCompetitionPlayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/directors": {
         parameters: {
             query?: never;
@@ -363,6 +383,10 @@ export interface components {
             version: string;
             /** @example UP */
             status: string;
+        };
+        ListedPlayer: {
+            /** @example Sam Rivera */
+            name: string;
         };
         DirectorAccount: {
             /** @example Xk2pQ9vLr3TzWb7NfY1cHd5sJgA2 */
@@ -1010,6 +1034,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Competition"];
+                };
+            };
+            /** @description No such code, or the event is over */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listJoinedCompetitionPlayers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The players */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListedPlayer"][];
                 };
             };
             /** @description No such code, or the event is over */
