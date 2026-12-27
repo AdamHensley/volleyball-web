@@ -58,11 +58,9 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
       () => null,
     )
     if (!response?.ok && response?.status !== alsoFine) {
-      setError(
-        response?.status === 401
-          ? 'Your sign-in has expired. Sign out and in again.'
-          : `Could not ${verb} the ${noun}. Please try again.`,
-      )
+      if (response?.status === 401) setError('Your sign-in has expired. Sign out and in again.')
+      else if (response?.status === 403) setError('You’re no longer a director. Reload the page to ask again.')
+      else setError(`Could not ${verb} the ${noun}. Please try again.`)
       return false
     }
     setOpen(null)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { SignedInOnly } from '../auth/SignedInOnly'
+import { DirectorsOnly } from '../auth/DirectorsOnly'
 import { describe, type Competition } from '../events/describe'
 import type { Lineup } from './lineup'
 import type { Player } from './rules'
@@ -29,9 +29,9 @@ async function load(eventId: string): Promise<State> {
 /** The teams in one of the organizer's events. */
 export function Teams({ eventId }: { eventId: string }) {
   return (
-    <SignedInOnly>
+    <DirectorsOnly>
       <EventTeams eventId={eventId} />
-    </SignedInOnly>
+    </DirectorsOnly>
   )
 }
 

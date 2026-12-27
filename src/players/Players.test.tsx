@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import * as firebase from 'firebase/auth'
 import type { User } from 'firebase/auth'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { AccountProvider } from '../auth/AccountProvider'
 import { Players } from './Players'
 
 const { auth } = vi.hoisted(() => ({ auth: { currentUser: null as unknown } }))
@@ -10,6 +11,7 @@ vi.mock('../auth/firebase', () => ({ auth }))
 vi.mock('firebase/auth', { spy: true })
 
 const URL_PATH = '/api/v1/players'
+const ana = { id: '1', name: 'Ana', email: 'ana@example.com', director: true, admin: false }
 const sam = { id: 'sam-id', name: 'Sam Rivera', gender: 'WOMAN', skillLevel: 'BB' }
 const alex = { id: 'alex-id', name: 'Alex Kim', gender: 'MAN', skillLevel: 'C' }
 
@@ -17,11 +19,13 @@ const alex = { id: 'alex-id', name: 'Alex Kim', gender: 'MAN', skillLevel: 'C' }
 let stored: (typeof sam)[]
 let changeStatus: number | null
 let listStatus: number
+let director: boolean
 let changes: { method: string; path: string; body: unknown }[]
 let setUser: (user: User | null) => void
 
 async function fakeApi(request: Request) {
   const path = new URL(request.url).pathname
+  if (path === '/api/v1/me') return Response.json({ ...ana, director })
   if (request.method === 'GET') {
     return listStatus === 200 ? Response.json(stored) : new Response(null, { status: listStatus })
   }
@@ -39,8 +43,15 @@ async function fakeApi(request: Request) {
   return Response.json(saved, { status: id ? 200 : 201 })
 }
 
+const open = () =>
+  render(
+    <AccountProvider>
+      <Players />
+    </AccountProvider>,
+  )
+
 async function openSignedIn() {
-  render(<Players />)
+  open()
   act(() => setUser({ uid: '1' } as User))
   await screen.findByRole('heading', { name: 'Your players' })
   await act(async () => {})
@@ -59,6 +70,7 @@ beforeEach(() => {
   stored = [alex, sam]
   changeStatus = null
   listStatus = 200
+  director = true
   changes = []
   vi.stubGlobal('fetch', vi.fn(fakeApi))
   vi.mocked(firebase.onAuthStateChanged).mockImplementation((_auth, listener) => {
@@ -73,11 +85,20 @@ afterEach(() => {
 })
 
 it('shows nothing, and asks for nothing, when signed out', () => {
-  const { container } = render(<Players />)
+  const { container } = open()
   act(() => setUser(null))
 
   expect(container).toBeEmptyDOMElement()
   expect(fetch).not.toHaveBeenCalled()
+})
+
+it('shows nothing, and asks for no players, when the person is not a director', async () => {
+  director = false
+  const { container } = open()
+  await act(async () => setUser({ uid: '1' } as User))
+
+  expect(container).toBeEmptyDOMElement()
+  expect(fetch).toHaveBeenCalledOnce()
 })
 
 it('lists players with their gender and skill level', async () => {
@@ -164,6 +185,15 @@ it('says so when the sign-in has expired', async () => {
   click('Add player')
 
   expect(await screen.findByRole('alert')).toHaveTextContent('sign-in has expired')
+})
+
+it('says so when the person is no longer a director', async () => {
+  changeStatus = 403
+  await openSignedIn()
+  fillIn(formWith('Add player'), 'Jo', 'MAN', 'B')
+  click('Add player')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('no longer a director')
 })
 
 it('offers another try when the list does not load', async () => {

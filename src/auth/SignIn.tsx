@@ -1,56 +1,36 @@
 import { signOut, type Auth } from 'firebase/auth'
-import { useEffect, useState } from 'react'
-import { api } from '../api/client'
-import type { components } from '../api/schema'
+import { DirectorRequest } from '../directors/DirectorRequest'
+import { DIRECTORS_PATH } from '../directors/directorsPath'
 import { auth } from './firebase'
 import { SignInOptions } from './SignInOptions'
-import { useUser } from './useUser'
+import { useAccount, type AccountState } from './useAccount'
 
-type Organizer = components['schemas']['Organizer']
-
-/** Sign-in for organizers. Shows nothing until the environment has Firebase settings. */
+/** Sign-in, and what the signed-in person may do. Shows nothing until the environment has Firebase settings. */
 export function SignIn() {
   return auth && <Account auth={auth} />
 }
 
-function Account({ auth }: { auth: Auth }) {
-  const user = useUser(auth)
-
-  if (user === undefined) return null
-  return user ? <SignedIn key={user.uid} auth={auth} /> : <SignInOptions auth={auth} />
+function statusOf(account: AccountState) {
+  if (typeof account !== 'string') return `Signed in as ${account.name}`
+  if (account === 'failed') return 'Signed in, but the API didn’t confirm it. Reload to try again.'
+  return 'Signing in…'
 }
 
-function SignedIn({ auth }: { auth: Auth }) {
-  const [organizer, setOrganizer] = useState<Organizer | null>(null)
-  const [failed, setFailed] = useState(false)
+function Account({ auth }: { auth: Auth }) {
+  const { account } = useAccount()
 
-  // Asks the API who this is, which confirms that it accepts the token.
-  useEffect(() => {
-    let cancelled = false
-    api
-      .GET('/api/v1/me')
-      .then(({ data }) => {
-        if (cancelled) return
-        setOrganizer(data ?? null)
-        setFailed(!data)
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
+  if (account === 'checking') return null
+  if (account === 'signed-out') return <SignInOptions auth={auth} />
+  const known = typeof account === 'string' ? null : account
   return (
     <div className="sign-in">
-      <p role="status">
-        {organizer
-          ? `Signed in as ${organizer.name}`
-          : failed
-            ? 'Signed in, but the API didn’t confirm it. Reload to try again.'
-            : 'Signing in…'}
-      </p>
+      <p role="status">{statusOf(account)}</p>
+      {known && !known.director && <DirectorRequest account={known} />}
+      {known?.admin && window.location.pathname !== DIRECTORS_PATH && (
+        <a className="button" href={DIRECTORS_PATH}>
+          Approve directors
+        </a>
+      )}
       <button type="button" className="button" onClick={() => signOut(auth)}>
         Sign out
       </button>
