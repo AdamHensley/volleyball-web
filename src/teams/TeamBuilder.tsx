@@ -13,16 +13,17 @@ import {
 } from '@dnd-kit/core'
 import { useState, type ReactNode } from 'react'
 import type { Competition } from '../events/describe'
-import { SKILL_LEVELS } from '../players/skillLevels'
+import { BalanceForm } from './BalanceForm'
 import { move, type Lineup, type Place } from './lineup'
+import { PlayerDetails } from './PlayerDetails'
 import { canPlay, problems, type Player } from './rules'
 import { useSavedLineup, type SaveState } from './useSavedLineup'
 
 type Props = { event: Competition; players: Player[]; lineup: Lineup }
 
-const chipId = (playerId: string) => `player-${playerId}`
+const BALANCE_BUTTON = 'balance-teams'
 
-const GENDERS: Record<Player['gender'], string> = { WOMAN: 'Woman', MAN: 'Man' }
+const chipId = (playerId: string) => `player-${playerId}`
 
 // Without these, dnd kit reads out player IDs. Screen readers use the buttons instead of dragging.
 const silent = () => undefined
@@ -42,6 +43,9 @@ export function TeamBuilder({ event, players, lineup: initial }: Props) {
   const { lineup, change, state, retry } = useSavedLineup(event.id, initial)
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [draggedId, setDraggedId] = useState<string | null>(null)
+  const [balancing, setBalancing] = useState(false)
+  // The teams before the last balancing, and the ones it made. Any other change makes them out of date.
+  const [balanced, setBalanced] = useState<{ before: Lineup; after: Lineup } | null>(null)
   const sensors = useSensors(
     // A few pixels of movement, so that a click still chooses the player.
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -56,6 +60,8 @@ export function TeamBuilder({ event, players, lineup: initial }: Props) {
   const available = waiting.filter((player) => canPlay(event, player))
   const ineligible = waiting.length - available.length
   const teams = lineup.map((ids) => players.filter(({ id }) => ids.includes(id)))
+  const open = players.filter((player) => canPlay(event, player))
+  const playing = open.filter((player) => placed.has(player.id))
   const ready = teams.filter((team) => problems(event, team).length === 0).length
 
   function put(playerId: string, place: Place) {
@@ -63,6 +69,18 @@ export function TeamBuilder({ event, players, lineup: initial }: Props) {
     setChosenId(null)
     // The button that was pressed is gone, so keyboards continue from the player.
     requestAnimationFrame(() => document.getElementById(chipId(playerId))?.focus({ preventScroll: true }))
+  }
+
+  function closeBalancing() {
+    setBalancing(false)
+    // The form's buttons are gone, so keyboards continue from the one that opened it.
+    requestAnimationFrame(() => document.getElementById(BALANCE_BUTTON)?.focus())
+  }
+
+  function replaceWith(after: Lineup) {
+    change(after)
+    setBalanced({ before: lineup, after })
+    closeBalancing()
   }
 
   const chips = (group: Player[]) =>
@@ -87,6 +105,19 @@ export function TeamBuilder({ event, players, lineup: initial }: Props) {
       </button>
     )
 
+  if (balancing) {
+    return (
+      <BalanceForm
+        event={event}
+        players={open}
+        playing={(playing.length > 0 ? playing : open).map(({ id }) => id)}
+        replacesTeams={placed.size > 0}
+        onBalanced={replaceWith}
+        onCancel={closeBalancing}
+      />
+    )
+  }
+
   return (
     <DndContext
       sensors={sensors}
@@ -106,6 +137,26 @@ export function TeamBuilder({ event, players, lineup: initial }: Props) {
       <p className="teams__hint">
         People with the event’s code see the names of everyone on a team, but not who is on which team.
       </p>
+      {open.length > 0 && (
+        <div className="balance__buttons">
+          <button
+            id={BALANCE_BUTTON}
+            type="button"
+            className="button"
+            onClick={() => {
+              setChosenId(null)
+              setBalancing(true)
+            }}
+          >
+            Make balanced teams
+          </button>
+          {balanced?.after === lineup && (
+            <button type="button" className="button" onClick={() => change(balanced.before)}>
+              Undo balanced teams
+            </button>
+          )}
+        </div>
+      )}
       <SaveStatus state={state} onRetry={retry} />
       <div className="teams__board">
         <DropArea place="none" label="Not on a team">
@@ -217,9 +268,7 @@ function ChipText({ player }: { player: Player }) {
   return (
     <>
       <span>{player.name}</span>
-      <span className="player-chip__details">
-        {GENDERS[player.gender]} · {SKILL_LEVELS[player.skillLevel]}
-      </span>
+      <PlayerDetails player={player} />
     </>
   )
 }

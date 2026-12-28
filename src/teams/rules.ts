@@ -22,6 +22,15 @@ export const canPlay = (rules: Rules, player: Player) => places(rules)[player.ge
 
 const joined = (parts: string[]) => parts.join(' and ')
 
+/** Such as "1 man and 2 women". Empty when there are no players. */
+export function countLabel(players: Player[]): string {
+  const parts = (['MAN', 'WOMAN'] as const).map((gender) => {
+    const count = players.filter((player) => player.gender === gender).length
+    return count > 0 ? `${count} ${NOUNS[gender][count === 1 ? 'one' : 'many']}` : ''
+  })
+  return joined(parts.filter(Boolean))
+}
+
 /** What a team has to change to fit the event's size and coed mix. Empty when it fits. */
 export function problems(rules: Rules, team: Player[]): string[] {
   const needed = places(rules)

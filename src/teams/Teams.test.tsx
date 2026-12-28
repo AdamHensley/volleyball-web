@@ -24,12 +24,19 @@ let saved: string[][]
 let sent: string[][][]
 /** Answers each save. Tests replace it to hold a save back or fail it. */
 let answerSave: () => Promise<Response>
+/** Who the API was asked to make teams from, each time. */
+let rosters: string[][]
+let answerBalance: () => Promise<Response>
 
 async function fakeApi(request: Request) {
   const path = new URL(request.url).pathname
   if (path === '/api/v1/me') return Response.json({ id: '1', name: 'Ana', email: 'ana@example.com', director, admin: false })
   if (path === '/api/v1/competitions') return Response.json(events)
   if (path === '/api/v1/players') return Response.json([alex, jo, sam])
+  if (path === '/api/v1/competitions/sunset-id/teams/balanced') {
+    rosters.push(((await request.json()) as { playerIds: string[] }).playerIds)
+    return answerBalance()
+  }
   if (path !== '/api/v1/competitions/sunset-id/teams') return new Response(null, { status: 404 })
   if (request.method === 'PUT') {
     const body = (await request.json()) as { teams: { playerIds: string[] }[] }
@@ -55,6 +62,8 @@ beforeEach(() => {
   saved = [['alex-id'], []]
   sent = []
   answerSave = () => Promise.resolve(Response.json({}))
+  rosters = []
+  answerBalance = () => Promise.resolve(Response.json({ teams: [{ playerIds: ['jo-id', 'sam-id'] }] }))
   vi.stubGlobal('fetch', vi.fn(fakeApi))
   vi.mocked(firebase.onAuthStateChanged).mockImplementation((_auth, listener: NextOrObserver<User>) => {
     if (typeof listener === 'function') listener(user)
@@ -124,6 +133,79 @@ it('hides players who can’t enter the division, but not from a team they’re 
   expect(area('Team 1').getByText('Women’s teams can’t have men')).toBeInTheDocument()
   expect(screen.queryByText('Jo Park')).not.toBeInTheDocument()
   expect(screen.getByText(/Not shown: 1 player who/)).toBeInTheDocument()
+})
+
+it('makes balanced teams from the players chosen, saves them, and can undo it', async () => {
+  await open()
+  await click('Make balanced teams')
+  // Only Alex is on a team, so only they are ticked.
+  expect(screen.getByRole('checkbox', { name: /Alex Kim/ })).toBeChecked()
+  expect(screen.getByText('1 man playing')).toBeInTheDocument()
+
+  await click('Select all')
+  fireEvent.click(screen.getByRole('checkbox', { name: /Alex Kim/ }))
+  expect(screen.getByText('1 man and 1 woman playing')).toBeInTheDocument()
+  await click('Make teams')
+
+  expect(rosters).toEqual([['jo-id', 'sam-id']])
+  expect(sent).toEqual([[['jo-id', 'sam-id']]])
+  expect(area('Team 1').getByText('✓ Ready')).toBeInTheDocument()
+
+  await click('Undo balanced teams')
+  expect(sent.at(-1)).toEqual([['alex-id'], []])
+  expect(screen.queryByRole('button', { name: 'Undo balanced teams' })).not.toBeInTheDocument()
+})
+
+it('ticks everyone who can play when no one is on a team', async () => {
+  saved = []
+  events = [{ ...event, division: 'MENS', coedMix: null }]
+  await open()
+  await click('Make balanced teams')
+
+  expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+  expect(screen.getByText('2 men playing')).toBeInTheDocument()
+  expect(screen.queryByText(/This replaces/)).not.toBeInTheDocument()
+  await click('Select none')
+  expect(screen.getByRole('button', { name: 'Make teams' })).toBeDisabled()
+})
+
+it('stops offering to undo balancing after another change', async () => {
+  await open()
+  await click('Make balanced teams')
+  await click('Make teams')
+  await click('Add team')
+  expect(screen.queryByRole('button', { name: 'Undo balanced teams' })).not.toBeInTheDocument()
+})
+
+it('shows why the players can’t fill the teams, and keeps the teams there were', async () => {
+  const detail = '1 man can’t make full teams of 1 man and 1 woman. Add 1 woman.'
+  answerBalance = () =>
+    Promise.resolve(Response.json({ detail }, { status: 422, headers: { 'Content-Type': 'application/problem+json' } }))
+  await open()
+  await click('Make balanced teams')
+  await click('Make teams')
+  expect(screen.getByRole('alert')).toHaveTextContent(detail)
+
+  // It no longer applies once the choice changes.
+  fireEvent.click(screen.getByRole('checkbox', { name: /Sam Rivera/ }))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+  await click('Cancel')
+  expect(area('Team 1').getByText('Alex Kim')).toBeInTheDocument()
+  expect(sent).toEqual([])
+})
+
+it.each([
+  ['Could not make teams', () => Promise.reject(new TypeError('offline'))],
+  ['sign-in has expired', () => Promise.resolve(new Response(null, { status: 401 }))],
+  ['player list has changed', () => Promise.resolve(new Response(null, { status: 400 }))],
+])('says "%s" when balancing fails, and can try again', async (message, answer) => {
+  answerBalance = answer
+  await open()
+  await click('Make balanced teams')
+  await click('Make teams')
+  expect(screen.getByRole('alert')).toHaveTextContent(message)
+  expect(screen.getByRole('button', { name: 'Make teams' })).toBeEnabled()
 })
 
 it('sends changes one at a time, and the newest one last', async () => {

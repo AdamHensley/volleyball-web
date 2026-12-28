@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { move } from './lineup'
-import { canPlay, problems, type Player } from './rules'
+import { canPlay, countLabel, problems, type Player } from './rules'
 
 const mens2s = { division: 'MENS', teamSize: 2, coedMix: undefined } as const
 const womens4s = { division: 'WOMENS', teamSize: 4, coedMix: undefined } as const
@@ -39,6 +39,15 @@ it('knows who can play in each division', () => {
   expect([canPlay(mens2s, man), canPlay(mens2s, woman)]).toEqual([true, false])
   expect([canPlay(womens4s, man), canPlay(womens4s, woman)]).toEqual([false, true])
   expect([canPlay(coed4s, man), canPlay(coed4s, woman)]).toEqual([true, true])
+})
+
+it.each([
+  ['', ''],
+  ['M', '1 man'],
+  ['WW', '2 women'],
+  ['MMW', '2 men and 1 woman'],
+])('counts "%s" as "%s"', (letters, expected) => {
+  expect(countLabel(team(letters))).toBe(expected)
 })
 
 it('moves a player, who is only ever in one place', () => {
