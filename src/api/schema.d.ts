@@ -138,11 +138,56 @@ export interface paths {
         get: operations["getTeams"];
         /**
          * Replace an event's teams
-         * @description Accepts teams that break the event's team size or coed mix, so that unfinished ones can be saved. Teams are numbered in the order given.
+         * @description Accepts teams that break the event's team size or coed mix, so that unfinished ones can be saved. Teams are numbered in the order given. A different number of teams removes the event's bracket, because teams can then get other numbers.
          */
         put: operations["replaceTeams"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/competitions/{competitionId}/bracket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An event's bracket, published or not */
+        get: operations["getBracket"];
+        /**
+         * Make an event's bracket
+         * @description Replaces the one there was, if any. Only you can see it until you publish it. Adding or removing a team removes the bracket, and moving players between teams keeps it.
+         */
+        put: operations["makeBracket"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/competitions/{competitionId}/bracket/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Publish an event's bracket
+         * @description Anyone with the event's code can then see the bracket and who is on each team.
+         */
+        put: operations["publishBracket"];
+        post?: never;
+        /**
+         * Hide an event's bracket and teams again
+         * @description Keeps the bracket, so that it can be published again.
+         */
+        delete: operations["unpublishBracket"];
         options?: never;
         head?: never;
         patch?: never;
@@ -389,6 +434,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/join/{code}/bracket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The bracket and teams of the event with this code
+         * @description Needs no sign-in. Says who is on each team, which the organizer agrees to by publishing the bracket.
+         */
+        get: operations["getJoinedCompetitionBracket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/directors": {
         parameters: {
             query?: never;
@@ -625,6 +690,77 @@ export interface components {
         Team: {
             playerIds: string[];
         };
+        BracketRequest: {
+            /** @enum {string} */
+            elimination: "SINGLE" | "DOUBLE";
+            /**
+             * @description The teams that play, best first. The best get the byes. If it's left out, every team that has players is in, ranked by the total skill of its players.
+             * @example [
+             *       2,
+             *       1,
+             *       3
+             *     ]
+             */
+            teamNumbers?: number[];
+        };
+        ProblemDetail: {
+            /** Format: uri */
+            type?: string;
+            title?: string;
+            /** Format: int32 */
+            status?: number;
+            detail?: string;
+            /** Format: uri */
+            instance?: string;
+            properties?: {
+                [key: string]: unknown;
+            };
+        };
+        Bracket: {
+            /** @enum {string} */
+            elimination: "SINGLE" | "DOUBLE";
+            /** @description Whether anyone with the event's code can see it, and its teams */
+            published: boolean;
+            /** @description Match 1 first. Leaves out byes. */
+            matches: components["schemas"]["Match"][];
+        };
+        Entry: {
+            /**
+             * Format: int32
+             * @description A team's number
+             * @example 3
+             */
+            team?: number;
+            /**
+             * Format: int32
+             * @description The number of the match whose winner plays here
+             */
+            winnerOf?: number;
+            /**
+             * Format: int32
+             * @description The number of the match whose loser plays here
+             */
+            loserOf?: number;
+        };
+        Match: {
+            /**
+             * Format: int32
+             * @description Counts from 1. A match comes after the ones that decide who plays in it.
+             */
+            number: number;
+            /** @enum {string} */
+            section: "WINNERS" | "LOSERS" | "FINALS";
+            /**
+             * Format: int32
+             * @description Counts from 1 in each section
+             */
+            round: number;
+            /** @description Whether it's only played if the team from the losers bracket wins the first final */
+            ifNeeded: boolean;
+            /** @description Drawn on top */
+            first: components["schemas"]["Entry"];
+            second: components["schemas"]["Entry"];
+        };
         ProfileSearch: {
             /**
              * @description The start of a first name, last name or nickname, or several of them
@@ -663,19 +799,6 @@ export interface components {
         Roster: {
             playerIds: string[];
         };
-        ProblemDetail: {
-            /** Format: uri */
-            type?: string;
-            title?: string;
-            /** Format: int32 */
-            status?: number;
-            detail?: string;
-            /** Format: uri */
-            instance?: string;
-            properties?: {
-                [key: string]: unknown;
-            };
-        };
         StatusResponse: {
             /** @example volleyball-api */
             service: string;
@@ -687,6 +810,22 @@ export interface components {
         ListedPlayer: {
             /** @example Sam Rivera */
             name: string;
+        };
+        NamedTeam: {
+            /** Format: int32 */
+            number: number;
+            /**
+             * @example [
+             *       "Jo Park",
+             *       "Sam Rivera"
+             *     ]
+             */
+            playerNames: string[];
+        };
+        PublishedBracket: {
+            bracket: components["schemas"]["Bracket"];
+            /** @description Every team in the event, team 1 first */
+            teams: components["schemas"]["NamedTeam"][];
         };
         DirectorAccount: {
             /** @example Xk2pQ9vLr3TzWb7NfY1cHd5sJgA2 */
@@ -1288,6 +1427,235 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The number of teams can't change while the bracket is published */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getBracket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The bracket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bracket"];
+                };
+            };
+            /** @description The event has no bracket yet */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a director */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not one of your events */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    makeBracket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BracketRequest"];
+            };
+        };
+        responses: {
+            /** @description Made */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bracket"];
+                };
+            };
+            /** @description Invalid details, or a team that is repeated or isn't in the event */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a director */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not one of your events */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The bracket is published. Unpublish it first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not enough teams have players. The detail says so, for showing to the organizer. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    publishBracket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bracket"];
+                };
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a director */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not one of your events */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description There is no bracket, or a team in it has no players. The detail says which, for showing to the organizer. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    unpublishBracket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hidden */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bracket"];
+                };
+            };
+            /** @description The event has no bracket */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a director */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not one of your events */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     searchProfiles: {
@@ -1848,6 +2216,42 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ListedPlayer"][];
                 };
+            };
+            /** @description No such code, or the event is over */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getJoinedCompetitionBracket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The bracket and teams */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishedBracket"];
+                };
+            };
+            /** @description The organizer hasn't published a bracket */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description No such code, or the event is over */
             404: {

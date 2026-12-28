@@ -65,7 +65,7 @@ function EventTeams({ eventId }: { eventId: string }) {
 
 function Join({ code }: { code: string }) {
   return (
-    <main className="app">
+    <main className="app app--wide">
       <h1>Sandbagger Sport</h1>
       <JoinedEvent code={code} />
       <footer className="footer">
@@ -84,8 +84,8 @@ function Home() {
       </p>
       <p>
         Sandbagger Sport helps tournament and league directors run beach volleyball events. Directors create
-        events, keep a private list of their players and skill levels, and put them on teams. Brackets and
-        live scores are on the way.
+        events, keep a private list of their players and skill levels, put them on teams and publish the bracket.
+        Live scores are on the way.
       </p>
       <p>
         To see an event, all you need is its code. To play, sign in and create a player profile, so that directors can

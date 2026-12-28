@@ -19,6 +19,12 @@ const sam = { id: 'sam-id', name: 'Sam Rivera', gender: 'WOMAN', skillLevel: 'BB
 /** Has a profile, and isn't on the list until they are added. */
 const bo = { id: 'bo-id', name: 'Bo Diaz', gender: 'WOMAN', skillLevel: 'A', hasProfile: true }
 
+const final = {
+  elimination: 'SINGLE',
+  published: false,
+  matches: [{ number: 1, section: 'WINNERS', round: 1, ifNeeded: false, first: { team: 2 }, second: { team: 1 } }],
+}
+
 let user: User | null
 let director: boolean
 let events: object[]
@@ -26,6 +32,11 @@ let saved: string[][]
 let sent: string[][][]
 /** Answers each save. Tests replace it to hold a save back or fail it. */
 let answerSave: () => Promise<Response>
+/** The bracket the API has, if any. */
+let bracket: object | null
+/** Requests that change the bracket, such as 'PUT publication'. */
+let bracketChanges: string[]
+let answerBracket: (() => Response) | null
 /** Who the API was asked to make teams from, each time. */
 let rosters: string[][]
 let answerBalance: () => Promise<Response>
@@ -40,6 +51,13 @@ async function fakeApi(request: Request) {
   if (path === '/api/v1/competitions/sunset-id/teams/balanced') {
     rosters.push(((await request.json()) as { playerIds: string[] }).playerIds)
     return answerBalance()
+  }
+  if (path.startsWith('/api/v1/competitions/sunset-id/bracket')) {
+    if (request.method === 'GET') return bracket ? Response.json(bracket) : new Response(null, { status: 204 })
+    bracketChanges.push(`${request.method} ${path.split('/').at(-1)} ${await request.text()}`.trim())
+    if (answerBracket) return answerBracket()
+    const published = path.endsWith('/publication') && request.method === 'PUT'
+    return Response.json({ ...final, published })
   }
   if (path !== '/api/v1/competitions/sunset-id/teams') return new Response(null, { status: 404 })
   if (request.method === 'PUT') {
@@ -66,6 +84,9 @@ beforeEach(() => {
   saved = [['alex-id'], []]
   sent = []
   answerSave = () => Promise.resolve(Response.json({}))
+  bracket = null
+  bracketChanges = []
+  answerBracket = null
   rosters = []
   answerBalance = () => Promise.resolve(Response.json({ teams: [{ playerIds: ['jo-id', 'sam-id'] }] }))
   vi.stubGlobal('fetch', vi.fn(fakeApi))
@@ -258,6 +279,92 @@ it('says so when the sign-in has expired', async () => {
   await open()
   await click('Add team')
   expect(screen.getByRole('alert')).toHaveTextContent('sign-in has expired')
+})
+
+it('makes a bracket from the teams, shows it, and publishes and unpublishes it', async () => {
+  saved = [['alex-id', 'sam-id'], ['jo-id']]
+  await open()
+  const editor = area('Tournament bracket')
+  fireEvent.click(editor.getByRole('radio', { name: /Double elimination/ }))
+  expect(editor.queryByRole('button', { name: 'Publish bracket' })).not.toBeInTheDocument()
+  await click('Make bracket')
+  expect(editor.getByText('Match 1').closest('li')).toHaveTextContent('Match 1Team 2Jo ParkTeam 1Alex Kim, Sam Rivera')
+
+  await click('Publish bracket')
+  expect(editor.getByText('✓ Published.')).toBeInTheDocument()
+  expect(editor.getByRole('link', { name: 'See what players see' })).toHaveAttribute('href', '/join?code=K7MP2XQ9')
+
+  await click('Unpublish')
+  expect(editor.getByText(/Only you can see this bracket/)).toBeInTheDocument()
+  expect(bracketChanges).toEqual(['PUT bracket {"elimination":"DOUBLE"}', 'PUT publication', 'DELETE publication'])
+})
+
+it('needs two teams with players for a bracket', async () => {
+  await open()
+  expect(screen.getByRole('button', { name: 'Make bracket' })).toBeDisabled()
+  expect(screen.getByText('Put players on at least 2 teams first.')).toBeInTheDocument()
+})
+
+it('lets players move, but not the number of teams change, while the bracket is published', async () => {
+  saved = [['alex-id'], ['jo-id']]
+  bracket = { ...final, published: true }
+  await open()
+
+  for (const name of ['Add team', 'Remove Team 1', 'Make balanced teams', 'Make a new bracket']) {
+    expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+  }
+  await click(/Sam Rivera/)
+  expect(screen.queryByRole('button', { name: /new team/ })).not.toBeInTheDocument()
+  await click('Put Sam Rivera on Team 1')
+  expect(sent).toEqual([[['alex-id', 'sam-id'], ['jo-id']]])
+  expect(area('Tournament bracket').getByText('Alex Kim, Sam Rivera')).toBeInTheDocument()
+})
+
+it('drops the bracket when a team is added or removed', async () => {
+  saved = [['alex-id'], ['jo-id']]
+  bracket = final
+  await open()
+  expect(screen.getByText('Match 1')).toBeInTheDocument()
+  await click('Add team')
+  expect(screen.queryByText('Match 1')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Make bracket' })).toBeEnabled()
+})
+
+it('points out a team that got its players after the bracket was made', async () => {
+  saved = [['alex-id'], ['jo-id'], []]
+  bracket = final
+  await open()
+  expect(screen.queryByText(/Not in this bracket/)).not.toBeInTheDocument()
+  await click(/Sam Rivera/)
+  await click('Put Sam Rivera on Team 3')
+  expect(screen.getByText(/Not in this bracket: Team 3/)).toBeInTheDocument()
+})
+
+it('waits for the teams to be saved before it makes or publishes a bracket', async () => {
+  saved = [['alex-id'], ['jo-id']]
+  bracket = final
+  answerSave = () => new Promise(() => {})
+  await open()
+  await click(/Sam Rivera/)
+  await click('Put Sam Rivera on Team 1')
+  expect(screen.getByRole('button', { name: 'Publish bracket' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Make a new bracket' })).toBeDisabled()
+})
+
+it.each([
+  ['Team 2 has no players.', () => Response.json({ detail: 'Team 2 has no players.' }, { status: 422, headers: { 'Content-Type': 'application/problem+json' } })],
+  ['sign-in has expired', () => new Response(null, { status: 401 })],
+  ['already published', () => new Response(null, { status: 409 })],
+  ['That didn’t work', () => Response.error()],
+])('says "%s" when the bracket can’t be changed, and keeps it', async (message, answer) => {
+  saved = [['alex-id'], ['jo-id']]
+  bracket = final
+  answerBracket = answer
+  await open()
+  await click('Publish bracket')
+  expect(screen.getByRole('alert')).toHaveTextContent(message)
+  expect(screen.getByText('Match 1')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Publish bracket' })).toBeEnabled()
 })
 
 it('says so when the event is not theirs', async () => {

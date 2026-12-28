@@ -17,9 +17,15 @@ import { BalanceForm } from './BalanceForm'
 import { move, type Lineup, type Place } from './lineup'
 import { PlayerDetails } from './PlayerDetails'
 import { canPlay, problems, type Player } from './rules'
-import { useSavedLineup, type SaveState } from './useSavedLineup'
+import type { SavedLineup, SaveState } from './useSavedLineup'
 
-type Props = { event: Competition; players: Player[]; lineup: Lineup }
+type Props = {
+  event: Competition
+  players: Player[]
+  saved: SavedLineup
+  /** Whether the bracket is published. The number of teams can't change then, but players can still move. */
+  published: boolean
+}
 
 const BALANCE_BUTTON = 'balance-teams'
 
@@ -39,8 +45,8 @@ const underPointer: CollisionDetection = (args) => {
  * Puts players on teams by dragging, or by choosing a player and then a place. The second way also works
  * with a keyboard or screen reader, and saves dragging down a long page.
  */
-export function TeamBuilder({ event, players, lineup: initial }: Props) {
-  const { lineup, change, state, retry } = useSavedLineup(event.id, initial)
+export function TeamBuilder({ event, players, saved, published }: Props) {
+  const { lineup, change, state, retry } = saved
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [draggedId, setDraggedId] = useState<string | null>(null)
   const [balancing, setBalancing] = useState(false)
@@ -135,9 +141,11 @@ export function TeamBuilder({ event, players, lineup: initial }: Props) {
     >
       <p>Drag players onto teams. On a phone, press and hold first. You can also tap a player, then tap where they go.</p>
       <p className="teams__hint">
-        People with the event’s code see the names of everyone on a team, but not who is on which team.
+        {published
+          ? 'The bracket is published, so people with the event’s code see who is on which team.'
+          : 'People with the event’s code see the names of everyone on a team. They see who is on which team once you publish the bracket.'}
       </p>
-      {open.length > 0 && (
+      {open.length > 0 && !published && (
         <div className="balance__buttons">
           <button
             id={BALANCE_BUTTON}
@@ -195,14 +203,16 @@ export function TeamBuilder({ event, players, lineup: initial }: Props) {
               <DropArea key={index} place={index} label={name}>
                 <div className="teams__heading">
                   <h3>{name}</h3>
-                  <button
-                    type="button"
-                    className="button"
-                    aria-label={`Remove ${name}`}
-                    onClick={() => change(lineup.filter((_, other) => other !== index))}
-                  >
-                    Remove
-                  </button>
+                  {!published && (
+                    <button
+                      type="button"
+                      className="button"
+                      aria-label={`Remove ${name}`}
+                      onClick={() => change(lineup.filter((_, other) => other !== index))}
+                    >
+                      Remove
+                    </button>
+                  )}
                 </div>
                 {chips(team)}
                 {found.length === 0 ? (
@@ -218,13 +228,15 @@ export function TeamBuilder({ event, players, lineup: initial }: Props) {
               </DropArea>
             )
           })}
-          <DropArea place="new" label="New team">
-            {putButton('new', `Put ${chosen?.name} on a new team`) || (
-              <button type="button" className="button teams__put" onClick={() => change([...lineup, []])}>
-                Add team
-              </button>
-            )}
-          </DropArea>
+          {!published && (
+            <DropArea place="new" label="New team">
+              {putButton('new', `Put ${chosen?.name} on a new team`) || (
+                <button type="button" className="button teams__put" onClick={() => change([...lineup, []])}>
+                  Add team
+                </button>
+              )}
+            </DropArea>
+          )}
         </div>
       </div>
       <DragOverlay dropAnimation={null}>

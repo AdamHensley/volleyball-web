@@ -1,22 +1,25 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
+import { BracketView } from '../bracket/BracketView'
 import { describe, type Competition } from '../events/describe'
 import { JoinForm } from './JoinForm'
 
 type ListedPlayer = components['schemas']['ListedPlayer']
-// The event still opens when only its players fail to load.
-type Joined = { event: Competition; players: ListedPlayer[] | 'failed' }
+type PublishedBracket = components['schemas']['PublishedBracket']
+// The event still opens when only its players or bracket fail to load.
+type Joined = { event: Competition; players: ListedPlayer[] | 'failed'; bracket: PublishedBracket | 'none' | 'failed' }
 type State = Joined | 'loading' | 'not-found' | 'failed'
 
 async function findEvent(code: string): Promise<State> {
   if (!code) return 'not-found'
   try {
-    const [{ data: event, response }, players] = await Promise.all([
+    const [{ data: event, response }, players, bracket] = await Promise.all([
       api.GET('/api/v1/join/{code}', { params: { path: { code } } }),
       findPlayers(code),
+      findBracket(code),
     ])
-    if (event) return { event, players }
+    if (event) return { event, players, bracket }
     return response.status === 404 ? 'not-found' : 'failed'
   } catch {
     return 'failed'
@@ -27,6 +30,16 @@ async function findPlayers(code: string): Promise<Joined['players']> {
   try {
     const { data } = await api.GET('/api/v1/join/{code}/players', { params: { path: { code } } })
     return data ?? 'failed'
+  } catch {
+    return 'failed'
+  }
+}
+
+/** The bracket and teams, or none until the organizer publishes them. */
+async function findBracket(code: string): Promise<Joined['bracket']> {
+  try {
+    const { data, response } = await api.GET('/api/v1/join/{code}/bracket', { params: { path: { code } } })
+    return data ?? (response.ok ? 'none' : 'failed')
   } catch {
     return 'failed'
   }
@@ -59,15 +72,44 @@ export function JoinedEvent({ code }: { code: string }) {
       </div>
     )
   }
-  const { event, players } = state
+  const { event, players, bracket } = state
+  const published = typeof bracket === 'object'
   return (
     <section className="joined-event">
       <h2>{event.name}</h2>
       {event.companyName && <p className="joined-event__company">Hosted by {event.companyName}</p>}
       <p>{describe(event)}</p>
-      <Players players={players} onRetry={load} />
-      <p className="joined-event__next">Teams, brackets and live scores will show up here.</p>
+      {bracket === 'failed' && (
+        <>
+          <p role="alert">Could not load the bracket.</p>
+          <button type="button" className="button" onClick={load}>
+            Try again
+          </button>
+        </>
+      )}
+      {published ? <BracketAndTeams {...bracket} /> : <Players players={players} onRetry={load} />}
+      <p className="joined-event__next">
+        {published ? 'Live scores will show up here.' : 'The bracket, teams and live scores will show up here.'}
+      </p>
     </section>
+  )
+}
+
+function BracketAndTeams({ bracket, teams }: PublishedBracket) {
+  return (
+    <>
+      <h3>Bracket</h3>
+      <BracketView bracket={bracket} teams={teams.map(({ playerNames }) => playerNames)} />
+      <h3>Teams ({teams.length})</h3>
+      <ul className="joined-event__players">
+        {teams.map(({ number, playerNames }) => (
+          <li key={number}>
+            <strong>Team {number}</strong>
+            <span className="joined-event__team">{playerNames.join(', ') || 'No players yet'}</span>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 

@@ -75,7 +75,7 @@
       <p>
         In the app, only the organizer who made a list can see or change it. Other organizers can’t see or search it. There
         is one exception: when a player is on a team in an event, anyone who has the event’s code can see the player’s name,
-        with their nickname if their profile has one. Organizers should only add
+        with their nickname if their profile has one, and which team they’re on once the organizer publishes the event’s bracket. Organizers should only add
         people who have agreed to this, and should have a parent’s permission to add a child.
       </p>
 
@@ -83,13 +83,15 @@
       <p>
         For each event, organizers enter a name, a date, a format (2s or 4s), a division (men’s, women’s or
         coed) and, for coed, how many men and women are on each team. They can also put players from their list on
-        the event’s teams. We store these with the organizer’s
+        the event’s teams, and make a tournament bracket from the teams. We store these with the organizer’s
         account ID and the time the event was created. Each event also gets a random code.
       </p>
       <p>
         In the app, only the organizer who created an event can change it. Anyone who has its code, link or QR
         code can see its name, date, format, division and coed numbers, the organizer’s company name if they added one, and the names of the players on its teams,
-        without an account, until the day after the event. They can’t see who is on which team, a player’s gender or
+        without an account, until the day after the event. If the organizer publishes the event’s bracket, they can also see the bracket and
+        who is on each team, until the organizer unpublishes it. The best teams get the best places in a bracket, so it can hint at which
+        teams the app or the organizer ranks highest. They can’t see a player’s gender or
         skill level, the organizer’s own name or account, or the rest of the player list.
       </p>
 
@@ -100,7 +102,7 @@
       </p>
       <p>
         We use event and player details, including player profiles, only so that organizers can find players and run their events: gender decides which divisions a player
-        can enter, and skill levels are for making balanced teams.
+        can enter, and skill levels are for making balanced teams and for ranking teams in a bracket.
       </p>
 
       <h2>What we collect from every visitor</h2>
@@ -126,7 +128,7 @@
           <a href="https://firebase.google.com/support/privacy">Firebase’s privacy information</a>.
         </li>
         <li>
-          <strong>Neon</strong>, a Databricks company, hosts the database that holds the events, teams, player profiles, photos, player lists, company names and director requests. See
+          <strong>Neon</strong>, a Databricks company, hosts the database that holds the events, teams, brackets, player profiles, photos, player lists, company names and director requests. See
           <a href="https://www.databricks.com/legal/privacynotice">Databricks’ privacy notice</a>.
         </li>
         <li>
@@ -150,8 +152,8 @@
         </li>
         <li><strong>Account details:</strong> until you ask us to delete your account. Google then removes them from its systems and backups within 180 days.</li>
         <li>
-          <strong>Events, teams and players:</strong> until the organizer removes them or asks us to delete their account.
-          Removed events, teams and players are gone from the database’s restore history within a day.
+          <strong>Events, teams, brackets and players:</strong> until the organizer removes them or asks us to delete their account.
+          Removed events, teams, brackets and players are gone from the database’s restore history within a day.
         </li>
         <li>
           <strong>Director requests and approvals:</strong> until you ask us to delete your account, or until we
@@ -170,7 +172,7 @@
       <ul>
         <li>
           <strong>See, correct or delete your data:</strong> email us from the address you sign in with, and
-          we’ll do it within 30 days. Deleting your account also deletes your player profile, photo, events, teams, player list, company name and director request.
+          we’ll do it within 30 days. Deleting your account also deletes your player profile, photo, events, teams, brackets, player list, company name and director request.
           You can change or delete your player profile yourself on the home page.
         </li>
         <li>

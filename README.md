@@ -121,7 +121,17 @@ Players are dragged with [dnd kit](https://dndkit.com), or chosen with a tap and
 Every change is saved. Teams that break the event's size or coed mix are saved too, with a warning.
 **Make balanced teams** asks who is playing and has the API split them into teams of even skill, which replace the
 ones on the page and can be undone. Pressing it again can give different teams.
-People with the event's code see the names of everyone on a team in one list, but not the teams.
+People with the event's code see the names of everyone on a team in one list, but not the teams until the bracket is
+published.
+
+## Brackets
+
+Below the teams, a director makes a single or double elimination bracket, looks it over and publishes it with one
+button. `/join?code=<code>` then shows the bracket and the teams, and stops when it's unpublished. While it's
+published, players can still move between teams, but teams can't be added or removed.
+
+The API decides who plays whom. `src/bracket/layout.ts` only works out where each match is drawn: a column for each
+round, and every match halfway between the two that lead to it. On a phone the bracket scrolls sideways.
 
 ## Privacy policy
 
