@@ -5,6 +5,7 @@ import { BracketView } from '../bracket/BracketView'
 import { Page } from '../components/Page'
 import { useHashTarget } from '../components/useHashTarget'
 import { describe, type Competition } from '../events/describe'
+import { useLoading } from '../navigation/useNavigation'
 import { JoinForm } from './JoinForm'
 
 type ListedPlayer = components['schemas']['ListedPlayer']
@@ -52,6 +53,7 @@ export function JoinedEvent({ code }: { code: string }) {
   const [state, setState] = useState<State>('loading')
   const load = useCallback(() => void findEvent(code).then(setState), [code])
   useEffect(load, [load])
+  useLoading(state === 'loading')
   const joined = typeof state === 'object' ? state : null
   useHashTarget(joined !== null)
 
@@ -67,7 +69,7 @@ export function JoinedEvent({ code }: { code: string }) {
 }
 
 function EventContent({ state, onRetry }: { state: State; onRetry: () => void }) {
-  if (state === 'loading') return <p role="status">Opening the event…</p>
+  if (state === 'loading') return null
   if (state === 'failed') {
     return (
       <div className="joined-event">

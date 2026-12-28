@@ -6,6 +6,7 @@ import { Paged } from '../components/Paged'
 import { describe, type Competition } from '../events/describe'
 import { isLeague, past, upcoming } from '../events/schedule'
 import { joinLink } from '../join/joinCode'
+import { useLoading } from '../navigation/useNavigation'
 
 async function fetchEvents(): Promise<Competition[] | 'failed'> {
   const { data } = await api.GET('/api/v1/me/competitions').catch(() => ({ data: undefined }))
@@ -25,13 +26,13 @@ function OwnEvents({ over, director }: { over: boolean; director: boolean }) {
   const [events, setEvents] = useState<Competition[] | 'loading' | 'failed'>('loading')
   const load = useCallback(() => void fetchEvents().then(setEvents), [])
   useEffect(load, [load])
+  useLoading(events === 'loading')
 
   // Most directors only run events, so this would tell them nothing.
   if (director && (events === 'loading' || events.length === 0)) return null
   return (
     <section className="profile" aria-labelledby="my-events-heading">
       <h2 id="my-events-heading">{over ? 'Events you played in' : 'Events you play in'}</h2>
-      {events === 'loading' && <p>Loading your events…</p>}
       {events === 'failed' && (
         <>
           <p role="alert">Could not load the events you play in.</p>

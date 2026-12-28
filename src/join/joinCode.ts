@@ -2,7 +2,7 @@
 export const JOIN_PATH = '/join'
 
 /** The code in this page's address, or null on every other page. Empty if the address has no code. */
-export function codeInAddress({ pathname, search } = window.location): string | null {
+export function codeInAddress({ pathname, search }: { pathname: string; search: string }): string | null {
   return pathname === JOIN_PATH ? (new URLSearchParams(search).get('code') ?? '').trim() : null
 }
 

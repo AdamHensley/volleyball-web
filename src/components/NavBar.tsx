@@ -4,6 +4,7 @@ import { auth } from '../auth/firebase'
 import { useAccount, type AccountState } from '../auth/useAccount'
 import { DIRECTORS_PATH } from '../directors/directorsPath'
 import { EVENTS_PATH } from '../events/eventsPath'
+import { usePageAddress } from '../navigation/useNavigation'
 import { PLAYERS_PATH } from '../players/playersPath'
 
 export type NavLink = { label: string; href: string }
@@ -27,8 +28,7 @@ function pagesFor(account: AccountState): NavLink[] {
 }
 
 /** Marks the link to this page, and the one to the page that this one is under, such as past events. */
-function currentFor(href: string) {
-  const { pathname } = window.location
+function currentFor(href: string, pathname: string) {
   if (pathname === href) return 'page'
   return href !== '/' && pathname.startsWith(`${href}/`) ? 'true' : undefined
 }
@@ -36,6 +36,7 @@ function currentFor(href: string) {
 /** The bar at the top of every page: whose page it is, where to go from it, and the signed-in person. */
 export function NavBar({ company, links = [], action }: Props) {
   const { account } = useAccount()
+  const { pathname } = usePageAddress()
   const all = [...pagesFor(account), ...links]
   return (
     <header className="nav-bar">
@@ -45,7 +46,7 @@ export function NavBar({ company, links = [], action }: Props) {
       <div className="nav-bar__page">
         <nav className="nav-bar__links" aria-label="Main">
           {all.map(({ label, href }) => (
-            <a key={href} href={href} aria-current={currentFor(href)}>
+            <a key={href} href={href} aria-current={currentFor(href, pathname)}>
               {label}
             </a>
           ))}
@@ -56,7 +57,7 @@ export function NavBar({ company, links = [], action }: Props) {
         <a
           className="nav-bar__account"
           href={ACCOUNT_PATH}
-          aria-current={currentFor(ACCOUNT_PATH)}
+          aria-current={currentFor(ACCOUNT_PATH, pathname)}
         >
           {accountLabel(account)}
         </a>

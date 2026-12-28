@@ -110,6 +110,14 @@ the pages that the person can open are the same everywhere, with the open one in
 **Bracket** on an event. The right side leads to `/account`. That is where people
 change their profile and company name, ask to be a director and sign out.
 
+## Going between pages
+
+`src/navigation` opens the app's own links without reloading it, so people stay signed in. Links are plain `<a href>`s.
+The page they were on stays, under a spinner, until the next one has loaded. A component that loads something calls
+`useLoading` to take part in that. One with changes that aren't saved calls `useUnsavedChanges`, so that people are asked
+before they leave. Every page that opens also asks the API again who is signed in, in the background, to notice when
+someone became a director.
+
 ## Home and events pages
 
 Once someone signs in, the home page shows their next tournament with a countdown, and their current leagues. For a

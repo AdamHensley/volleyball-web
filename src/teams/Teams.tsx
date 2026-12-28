@@ -8,6 +8,7 @@ import type { Bracket } from '../bracket/layout'
 import { Page } from '../components/Page'
 import { useHashTarget } from '../components/useHashTarget'
 import { describe, type Competition } from '../events/describe'
+import { useLoading } from '../navigation/useNavigation'
 import { FindPlayers } from '../players/FindPlayers'
 import { EditSwitch } from './EditSwitch'
 import { EventDetails } from './EventDetails'
@@ -68,6 +69,7 @@ function EventTeams({ eventId }: { eventId: string }) {
   const [state, setState] = useState<State>('loading')
   const open = useCallback(() => void load(eventId).then(setState), [eventId])
   useEffect(open, [open])
+  useLoading(state === 'loading')
   const { account } = useAccount()
   const [editing, setEditing] = useState(false)
   const opened = typeof state === 'object'
@@ -97,7 +99,7 @@ type ContentProps = {
 }
 
 function EventContent({ state, editing, onChange, onRetry }: ContentProps) {
-  if (state === 'loading') return <p role="status">Loading teams…</p>
+  if (state === 'loading') return null
   if (state === 'not-found') return <p role="alert">This isn’t one of your events. It may have been removed.</p>
   if (state === 'failed') {
     return (

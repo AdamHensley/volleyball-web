@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useLoading } from '../navigation/useNavigation'
 import { Paged } from './Paged'
 
 type Item = { id: string; name: string }
@@ -74,6 +75,7 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
   // Only once: after that, the list changes when the organizer changes it.
   // oxlint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => void fetchItems(load).then(show), [])
+  useLoading(items === null && !error)
 
   async function change(verb: string, send: () => Promise<{ response: Response }>, alsoFine?: number) {
     const response = await send().then(
@@ -221,14 +223,11 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
       )}
       {add && !newLabel && form({ submitLabel: addLabel, onSave: (body) => change('add', () => add(body)) })}
       {errorMessage}
-      {items === null &&
-        (error ? (
-          <button type="button" className="button" onClick={async () => show(await fetchItems(load))}>
-            Try again
-          </button>
-        ) : (
-          <p>Loading {noun}s…</p>
-        ))}
+      {items === null && error && (
+        <button type="button" className="button" onClick={async () => show(await fetchItems(load))}>
+          Try again
+        </button>
+      )}
       {items !== null &&
         sections(items).map(({ heading: title, items: part, emptyText: none, pagesOf }, index) => (
           <div key={index}>
