@@ -16,6 +16,8 @@ export type FormProps<T, Request> = {
 /** Part of a list, with its own heading. */
 export type Section<T> = {
   heading?: string
+  /** Shown next to the heading, such as a link. */
+  aside?: ReactNode
   items: T[]
   emptyText: string
   /** What the items are, to show them ten at a time. Without it, they all show. */
@@ -40,6 +42,8 @@ type Props<T extends Item, Request> = {
   save: (id: string, body: Request) => Promise<{ response: Response }>
   remove: (id: string) => Promise<{ response: Response }>
   details: (item: T) => ReactNode
+  /** Makes the names stand out from their details. */
+  boldNames?: boolean
   /** Shown before the name. */
   picture?: (item: T) => ReactNode
   /** What the Share button opens. Items without anything to share have no button. */
@@ -58,7 +62,7 @@ async function fetchItems<T>(load: () => Promise<{ data?: T[] }>): Promise<T[] |
 /** An organizer's list of something, with a form to add to it and buttons to edit and remove each item. */
 export function EditableList<T extends Item, Request>(props: Props<T, Request>) {
   const { heading, noun, addLabel = '', newLabel, emptyText = '', note } = props
-  const { load, add, save, remove, details, picture, share, link, form } = props
+  const { load, add, save, remove, details, boldNames, picture, share, link, form } = props
   const { sections = (all: T[]): Section<T>[] => [{ items: all, emptyText }] } = props
   const headingId = useId()
   const [items, setItems] = useState<T[] | null>(null)
@@ -120,7 +124,7 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
           <li key={item.id}>
             {picture?.(item)}
             <span className="editable-list__name">
-              {item.name}
+              {boldNames ? <strong className="editable-list__title">{item.name}</strong> : item.name}
               <span className="editable-list__details">{details(item)}</span>
             </span>
             {action === 'remove' ? (
@@ -229,9 +233,14 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
         </button>
       )}
       {items !== null &&
-        sections(items).map(({ heading: title, items: part, emptyText: none, pagesOf }, index) => (
+        sections(items).map(({ heading: title, aside, items: part, emptyText: none, pagesOf }, index) => (
           <div key={index}>
-            {title && <h3>{title}</h3>}
+            {title && (
+              <div className="section-heading">
+                <h3>{title}</h3>
+                {aside}
+              </div>
+            )}
             {part.length === 0 && <p>{none}</p>}
             {part.length > 0 && pagesOf && (
               <Paged items={part} label={pagesOf}>

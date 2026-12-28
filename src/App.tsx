@@ -8,7 +8,7 @@ import { ApiStatus } from './components/ApiStatus'
 import { Page } from './components/Page'
 import { Directors } from './directors/Directors'
 import { DIRECTORS_PATH } from './directors/directorsPath'
-import { Events, PastEvents } from './events/Events'
+import { Events } from './events/Events'
 import { EVENTS_PATH, PAST_EVENTS_PATH } from './events/eventsPath'
 import { NextEvents } from './events/NextEvents'
 import { codeInAddress } from './join/joinCode'
@@ -92,15 +92,10 @@ function YourEvents({ over = false }: { over?: boolean }) {
   const account = useKnownAccount()
   return (
     <Page company={account?.companyName}>
-      <h1>{over ? 'Past events' : 'Events'}</h1>
+      <h1>Events</h1>
       {account ? (
         <>
-          <p className="events-switch">
-            <a className="button" href={over ? EVENTS_PATH : PAST_EVENTS_PATH}>
-              {over ? 'Upcoming events' : 'Past events'}
-            </a>
-          </p>
-          {over ? <PastEvents /> : <Events />}
+          <Events over={over} />
           <MyEvents over={over} />
         </>
       ) : (
@@ -131,12 +126,12 @@ function Introduction() {
   return (
     <>
       <p className="tagline">
-        Players, skill-balanced teams, tournaments and leagues for 2s and 4s.
+        Players, skill-balanced teams and tournaments for 2s and 4s.
       </p>
       <p>
-        Sandbagger Sport helps tournament and league directors run beach volleyball events. Directors create
+        Sandbagger Sport helps tournament directors run beach volleyball events. Directors create
         events, keep a private list of their players and skill levels, put them on teams and publish the bracket.
-        Live scores are on the way.
+        Leagues and live scores are coming soon.
       </p>
       <p>
         To see an event, all you need is its code. To play, sign in and create a player profile in{' '}

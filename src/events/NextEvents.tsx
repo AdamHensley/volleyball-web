@@ -7,8 +7,8 @@ import { useLoading } from '../navigation/useNavigation'
 import { teamsPath } from '../teams/teamsPath'
 import { Countdown } from './Countdown'
 import { describe, type Competition } from './describe'
-import { EVENTS_PATH, PAST_EVENTS_PATH } from './eventsPath'
-import { isLeague, nextOf, upcoming } from './schedule'
+import { EVENTS_PATH } from './eventsPath'
+import { nextOf } from './schedule'
 
 type Event = Competition & { /** Whether the signed-in person is its director. */ runs: boolean }
 
@@ -30,7 +30,7 @@ async function fetchEvents(director: boolean): Promise<Event[] | 'failed'> {
   }
 }
 
-/** What a signed-in person sees first: their next tournament and their leagues. */
+/** What a signed-in person sees first: their next tournament. */
 export function NextEvents() {
   const { account } = useAccount()
   // The key drops one person's events when another signs in.
@@ -69,8 +69,7 @@ function OwnNextEvents({ director }: { director: boolean }) {
 
 function Sections({ events, director }: { events: Event[]; director: boolean }) {
   const now = useNow()
-  const next = nextOf(events.filter((event) => !isLeague(event)), now)
-  const leagues = upcoming(events.filter(isLeague), now)
+  const next = nextOf(events, now)
   return (
     <div className="next-events">
       <section className="next-events__section" aria-labelledby="tournaments-heading">
@@ -78,18 +77,12 @@ function Sections({ events, director }: { events: Event[]; director: boolean }) 
         {next ? <Highlight event={next} now={now} /> : <NoTournament director={director} />}
       </section>
       <section className="next-events__section" aria-labelledby="leagues-heading">
-        <h2 id="leagues-heading">Current leagues</h2>
-        {leagues.length === 0 && <p>No current leagues.</p>}
-        {leagues.map((league) => (
-          <Highlight key={league.id} event={league} now={now} />
-        ))}
+        <h2 id="leagues-heading">Leagues</h2>
+        <p>Coming soon.</p>
       </section>
       <div className="next-events__links">
         <a className="button" href={EVENTS_PATH}>
           All events
-        </a>
-        <a className="button" href={PAST_EVENTS_PATH}>
-          Past events
         </a>
       </div>
     </div>

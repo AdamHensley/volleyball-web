@@ -3,6 +3,7 @@ import * as firebase from 'firebase/auth'
 import type { NextOrObserver, User } from 'firebase/auth'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
+import { chooseOption } from '../test/chooseOption'
 
 const { auth } = vi.hoisted(() => ({ auth: { currentUser: null as unknown } }))
 
@@ -86,7 +87,7 @@ it('shows a director their company, and links to their lists and account', async
   expect(screen.queryByRole('heading', { name: 'Your players' })).not.toBeInTheDocument()
 })
 
-it('gives events their own page, with a button to the past ones', async () => {
+it('gives events their own page, with a link to the past ones', async () => {
   await open('/events')
 
   expect(current()).toEqual(['Events'])
@@ -98,7 +99,7 @@ it('keeps Events marked on the past events page', async () => {
   await open('/events/past')
 
   expect(current()).toEqual(['Events'])
-  expect(screen.getByRole('heading', { name: 'Events you ran' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Your events' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Upcoming events' })).toHaveAttribute('href', '/events')
 })
 
@@ -178,4 +179,18 @@ it('lets people sign in on the account page', async () => {
   await open('/account')
   expect(screen.getByRole('button', { name: /Google/ })).toBeInTheDocument()
   expect(screen.queryByText('Your player profile')).not.toBeInTheDocument()
+})
+
+it('goes to the upcoming events after creating one from the past events', async () => {
+  await open('/events/past')
+  fireEvent.click(screen.getByRole('button', { name: 'Create new event' }))
+  fireEvent.change(screen.getByLabelText('Event name'), { target: { value: 'Dunes' } })
+  fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2027-05-01' } })
+  fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '09:00' } })
+  chooseOption('Format', '2s')
+  chooseOption('Division', 'Men’s')
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Create event' })))
+
+  expect(window.location.pathname).toBe('/events')
+  expect(screen.getByRole('link', { name: 'Past events' })).toBeInTheDocument()
 })

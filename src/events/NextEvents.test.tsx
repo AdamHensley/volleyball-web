@@ -64,8 +64,8 @@ it('counts down to a director’s next tournament', async () => {
   expect(countdown()).toBe('2 days 1 hour 0 minutes 59 seconds')
   expect(tournament().getByRole('link', { name: 'Open Next' })).toHaveAttribute('href', '/teams/Next')
   expect(screen.queryByText('Later')).not.toBeInTheDocument()
-  expect(screen.getByText('No current leagues.')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Past events' })).toHaveAttribute('href', '/events/past')
+  expect(screen.getByText('Coming soon.')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'All events' })).toHaveAttribute('href', '/events')
 })
 
 it('shows a player the same, with the page that they can open', async () => {
