@@ -30,7 +30,6 @@ function PlayerList() {
       </section>
       <EditableList
         key={added}
-        id="players"
         heading="Your players"
         noun="player"
         addLabel="Add player"

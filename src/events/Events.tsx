@@ -15,6 +15,7 @@ export function Events() {
         id="events"
         heading="Your events"
         noun="event"
+        newLabel="Create new event"
         addLabel="Create event"
         emptyText="No events yet. Create one to choose its format and division."
         load={() => api.GET('/api/v1/competitions')}

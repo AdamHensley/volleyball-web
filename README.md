@@ -94,8 +94,9 @@ To sign in locally, copy the two Firebase values from `.env.staging` to `.env.lo
 ## Directors
 
 Only approved directors see **Your events** and **Your players**. Anyone else who signs in can ask to be one, and
-sees whether their request is waiting or was declined. Admins approve, decline and remove directors at `/directors`,
-linked from their home and account pages. The API decides who is an admin and refuses everyone else. See
+sees whether their request is waiting or was declined. **Your events** is on the home page, where **Create new event**
+opens the form in place of the list. **Your players** has its own page at `/players`, linked from the bar.
+Admins approve, decline and remove directors at `/directors`, linked from their home and account pages. The API decides who is an admin and refuses everyone else. See
 [volleyball-api's README](https://github.com/AdamHensley/volleyball-api#directors).
 
 Directors can name their company on their account page. Everyone who opens one of their events with its code sees the
@@ -111,7 +112,7 @@ change their profile and company name, ask to be a director and sign out.
 ## Player profiles
 
 Anyone who signs in can create a player profile on their account page. The home page lists the upcoming and past
-events they play in. Directors search for profiles under **Find players**, on the home page and in the team builder, and add
+events they play in. Directors search for profiles under **Find players**, on the players page and in the team builder, and add
 people to their own list. Photos are cut to a 400-pixel square in the browser (`src/profile/shrinkPhoto.ts`) before
 they are sent. The rules are in [volleyball-api's README](https://github.com/AdamHensley/volleyball-api#player-profiles).
 

@@ -1,6 +1,7 @@
 import { AccountSettings } from './account/AccountSettings'
 import { ACCOUNT_PATH } from './account/accountPath'
 import { AccountProvider } from './auth/AccountProvider'
+import { DirectorsOnly } from './auth/DirectorsOnly'
 import { SignIn } from './auth/SignIn'
 import { useAccount } from './auth/useAccount'
 import { ApiStatus } from './components/ApiStatus'
@@ -13,6 +14,7 @@ import { codeInAddress } from './join/joinCode'
 import { JoinedEvent } from './join/JoinedEvent'
 import { JoinForm } from './join/JoinForm'
 import { Players } from './players/Players'
+import { PLAYERS_PATH } from './players/playersPath'
 import { MyEvents } from './profile/MyEvents'
 import { Teams } from './teams/Teams'
 import { eventIdInAddress } from './teams/teamsPath'
@@ -30,6 +32,7 @@ function CurrentPage() {
   if (code !== null) return <JoinedEvent code={code} />
   const eventId = eventIdInAddress()
   if (eventId !== null) return <Teams eventId={eventId} />
+  if (window.location.pathname === PLAYERS_PATH) return <YourPlayers />
   if (window.location.pathname === DIRECTORS_PATH) return <ApproveDirectors />
   if (window.location.pathname === ACCOUNT_PATH) return <YourAccount />
   return <Home />
@@ -51,6 +54,18 @@ function ApproveDirectors() {
   )
 }
 
+function YourPlayers() {
+  const account = useKnownAccount()
+  return (
+    <Page company={account?.companyName}>
+      <h1>Players</h1>
+      <DirectorsOnly otherwise={<SignIn />}>
+        <Players />
+      </DirectorsOnly>
+    </Page>
+  )
+}
+
 function YourAccount() {
   const account = useKnownAccount()
   return (
@@ -64,7 +79,7 @@ function YourAccount() {
 function Home() {
   const account = useKnownAccount()
   const links: NavLink[] = []
-  if (account?.director) links.push({ label: 'Your events', href: '#events' }, { label: 'Your players', href: '#players' })
+  if (account?.director) links.push({ label: 'Your events', href: '#events' }, { label: 'Your players', href: PLAYERS_PATH })
   if (account?.admin) links.push({ label: 'Approve directors', href: DIRECTORS_PATH })
   return (
     <Page company={account?.companyName} links={links}>
@@ -86,7 +101,6 @@ function Home() {
       {/* Directors have nothing to ask for here, and sign out on their account page. */}
       {!account?.director && <SignIn />}
       <Events />
-      <Players />
       <MyEvents />
       <ApiStatus />
     </Page>

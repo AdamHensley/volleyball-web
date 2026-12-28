@@ -74,11 +74,27 @@ it('shows a director their company, and links to their lists and account', async
   expect(links()).toEqual([
     ['Sunset Co.', '/'],
     ['Your events', '#events'],
-    ['Your players', '#players'],
+    ['Your players', '/players'],
     ['Ana', '/account'],
   ])
   expect(document.getElementById('events')).toHaveAccessibleName('Your events')
-  expect(document.getElementById('players')).toHaveAccessibleName('Your players')
+  expect(screen.queryByRole('heading', { name: 'Your players' })).not.toBeInTheDocument()
+})
+
+it('gives a director’s players their own page', async () => {
+  await open('/players')
+
+  expect(links()).toEqual([['Sunset Co.', '/'], ['Home', '/'], ['Ana', '/account']])
+  expect(screen.getByRole('heading', { name: 'Your players' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Find players' })).toBeInTheDocument()
+})
+
+it('offers a sign-in instead of the players when signed out', async () => {
+  user = null
+  await open('/players')
+
+  expect(screen.getByRole('button', { name: /Google/ })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Your players' })).not.toBeInTheDocument()
 })
 
 it('falls back to the app’s name, and gives admins the approval page', async () => {

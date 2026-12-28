@@ -109,7 +109,7 @@ export function BracketEditor({ event, bracket, teams, teamsSaved, onChange }: P
               {bracket ? 'Make a new bracket' : 'Make bracket'}
             </button>
             {bracket && (
-              <button type="button" className="button button--primary" disabled={disabled} onClick={publish}>
+              <button type="button" className="button" disabled={disabled} onClick={publish}>
                 Publish bracket
               </button>
             )}

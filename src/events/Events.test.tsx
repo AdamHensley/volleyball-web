@@ -29,12 +29,16 @@ const kings = {
 
 let changes: { method: string; path: string; body: unknown }[]
 let user: User | null
+let stored: object[]
+let changeStatus: number | null
 
 async function fakeApi(request: Request) {
   if (request.url.endsWith('/api/v1/me')) return Response.json(ana)
-  if (request.method === 'GET') return Response.json([sunset, kings])
+  if (request.method === 'GET') return Response.json(stored)
   const text = await request.text()
   changes.push({ method: request.method, path: new URL(request.url).pathname, body: text ? JSON.parse(text) : null })
+  if (changeStatus) return new Response(null, { status: changeStatus })
+  if (request.method === 'POST') stored = [...stored, { ...sunset, ...JSON.parse(text), id: 'new-id' }]
   return request.method === 'DELETE' ? new Response(null, { status: 204 }) : Response.json({})
 }
 
@@ -60,6 +64,8 @@ const optionsIn = (form: HTMLElement, label: string) =>
 
 beforeEach(() => {
   changes = []
+  stored = [sunset, kings]
+  changeStatus = null
   user = { uid: '1' } as User
   vi.stubGlobal('fetch', vi.fn(fakeApi))
   vi.mocked(firebase.onAuthStateChanged).mockImplementation((_auth, listener: NextOrObserver<User>) => {
@@ -90,8 +96,9 @@ it('lists events with their own date, division, format and coed mix', async () =
   expect(rows[1]).not.toHaveTextContent('+')
 })
 
-it('creates a coed event, half and half unless changed, then clears the form', async () => {
+it('creates a coed event, half and half unless changed, then shows the list with it', async () => {
   await openSignedIn()
+  await click('Create new event')
   const form = formWith('Create event')
   choose(form, 'Event name', ' Spring Open ')
   choose(form, 'Date', '2027-03-20')
@@ -115,14 +122,49 @@ it('creates a coed event, half and half unless changed, then clears the form', a
       },
     },
   ])
-  expect(within(form).getByLabelText('Event name')).toHaveValue('')
-  expect(within(form).getByLabelText('Event name')).toHaveFocus()
-  expect(within(form).getByLabelText('Format')).toHaveValue('')
-  expect(within(form).getByLabelText('Division')).toHaveValue('')
+  expect(screen.queryByLabelText('Event name')).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Your events' })).toBeInTheDocument()
+  expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  expect(screen.getByText('Spring Open')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Create new event' })).toHaveFocus()
+})
+
+it('shows the form in place of the list only after a click, until it is canceled', async () => {
+  await openSignedIn()
+  expect(screen.queryByLabelText('Event name')).not.toBeInTheDocument()
+
+  await click('Create new event')
+  expect(screen.getByLabelText('Event name')).toHaveFocus()
+  expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+
+  await click('Cancel')
+  expect(screen.queryByLabelText('Event name')).not.toBeInTheDocument()
+  expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  expect(changes).toEqual([])
+})
+
+it('keeps the form and what was typed when creating fails', async () => {
+  changeStatus = 500
+  await openSignedIn()
+  await click('Create new event')
+  const form = formWith('Create event')
+  choose(form, 'Event name', 'Queens')
+  choose(form, 'Date', '2027-03-20')
+  choose(form, 'Format', 'FOURS')
+  choose(form, 'Division', 'WOMENS')
+  await click('Create event')
+
+  expect(screen.getByRole('alert')).toHaveTextContent('Could not add the event')
+  expect(screen.getByLabelText('Event name')).toHaveValue('Queens')
+
+  await click('Cancel')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(screen.getByText('Sunset')).toBeInTheDocument()
 })
 
 it('sends no coed mix for the other divisions', async () => {
   await openSignedIn()
+  await click('Create new event')
   const form = formWith('Create event')
   choose(form, 'Event name', 'Queens')
   choose(form, 'Date', '2027-03-20')
@@ -137,6 +179,7 @@ it('sends no coed mix for the other divisions', async () => {
 
 it('needs every field', async () => {
   await openSignedIn()
+  await click('Create new event')
   const form = formWith('Create event') as HTMLFormElement
   const labels = ['Event name', 'Date', 'Format', 'Division']
   for (const label of labels) expect(within(form).getByLabelText(label)).toBeInvalid()

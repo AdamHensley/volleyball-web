@@ -77,7 +77,13 @@ function People({ ownId }: { ownId: string }) {
 
   function button(verb: string, person: Person, onClick: () => void, label = `${verb} ${nameOf(person)}`) {
     return (
-      <button type="button" className="button" disabled={busy} aria-label={label} onClick={onClick}>
+      <button
+        type="button"
+        className={verb === 'Remove' || verb === 'Yes, remove' ? 'button button--remove' : 'button'}
+        disabled={busy}
+        aria-label={label}
+        onClick={onClick}
+      >
         {verb}
       </button>
     )

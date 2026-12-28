@@ -69,7 +69,7 @@ export function SignInOptions({ auth }: { auth: Auth }) {
           <p className="sign-in__hint">Sign in to create a player profile, or to run events once you’re approved as a director. You don’t need an account to see an event.</p>
           <button
             type="button"
-            className="button"
+            className="button button--google"
             disabled={busy}
             onClick={() => attempt(() => signInWithPopup(auth, new GoogleAuthProvider()))}
           >

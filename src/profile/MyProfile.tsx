@@ -122,7 +122,7 @@ function OwnProfile() {
                 keep your name, gender and skill level until they remove you.
               </p>
               <div className="item-form__buttons">
-                <button type="button" className="button" autoFocus onClick={remove}>
+                <button type="button" className="button button--remove" autoFocus onClick={remove}>
                   Yes, delete it
                 </button>
                 <button type="button" className="button" onClick={() => show(null)}>
@@ -135,7 +135,7 @@ function OwnProfile() {
               <button type="button" className="button" onClick={() => show('edit')}>
                 Edit profile
               </button>
-              <button type="button" className="button" onClick={() => show('delete')}>
+              <button type="button" className="button button--remove" onClick={() => show('delete')}>
                 Delete profile
               </button>
             </div>
