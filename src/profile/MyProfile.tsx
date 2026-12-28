@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { useAccount } from '../auth/useAccount'
+import { useLoading } from '../navigation/useNavigation'
 import { describePlayer } from '../players/describePlayer'
 import { Photo } from './Photo'
 import { ProfileForm, type PhotoChange, type Profile, type ProfileRequest } from './ProfileForm'
@@ -48,6 +49,7 @@ function OwnProfile() {
   const [error, setError] = useState<string | null>(null)
   const load = useCallback(() => fetchProfile().then(setProfile), [])
   useEffect(() => void load(), [load])
+  useLoading(profile === 'loading')
 
   function show(next: typeof open) {
     setOpen(next)
@@ -78,7 +80,6 @@ function OwnProfile() {
   return (
     <section className="profile" aria-labelledby="profile-heading">
       <h2 id="profile-heading">Your player profile</h2>
-      {profile === 'loading' && <p>Loading your profile…</p>}
       {profile === 'failed' && (
         <>
           <p role="alert">Could not load your profile.</p>

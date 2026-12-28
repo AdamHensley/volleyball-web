@@ -3,6 +3,7 @@ import { ACCOUNT_PATH } from '../account/accountPath'
 import { api } from '../api/client'
 import { useAccount } from '../auth/useAccount'
 import { joinLink } from '../join/joinCode'
+import { useLoading } from '../navigation/useNavigation'
 import { teamsPath } from '../teams/teamsPath'
 import { Countdown } from './Countdown'
 import { describe, type Competition } from './describe'
@@ -50,8 +51,9 @@ function OwnNextEvents({ director }: { director: boolean }) {
   const [events, setEvents] = useState<Event[] | 'loading' | 'failed'>('loading')
   const load = useCallback(() => void fetchEvents(director).then(setEvents), [director])
   useEffect(load, [load])
+  useLoading(events === 'loading')
 
-  if (events === 'loading') return <p role="status">Loading your events…</p>
+  if (events === 'loading') return null
   if (events === 'failed') {
     return (
       <div className="next-events">

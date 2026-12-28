@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
 import { useAccount } from '../auth/useAccount'
+import { useLoading } from '../navigation/useNavigation'
 
 type Person = components['schemas']['DirectorAccount']
 type Answer = { response: Response }
@@ -42,6 +43,7 @@ function People({ ownId }: { ownId: string }) {
   }
 
   useEffect(() => void fetchPeople().then(show), [])
+  useLoading(!people && !error)
 
   async function change(what: string, send: () => Promise<Answer>) {
     setBusy(true)
@@ -108,7 +110,6 @@ function People({ ownId }: { ownId: string }) {
           )}
         </div>
       )}
-      {!people && !error && <p role="status">Loading directors…</p>}
       {people && (
         <>
           <Group heading="Waiting for approval" emptyText="No requests are waiting." people={withStatus('WAITING')}>

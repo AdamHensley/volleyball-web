@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { api } from '../api/client'
+import { useUnsavedChanges } from '../navigation/unsavedChanges'
 import type { Lineup } from './lineup'
 
 export type SaveState = 'saved' | 'saving' | 'failed' | 'signed-out'
@@ -51,13 +52,7 @@ export function useSavedLineup(eventId: string, initial: Lineup) {
     [save],
   )
 
-  // The browser asks before leaving while a change isn't saved.
-  useEffect(() => {
-    if (state === 'saved') return
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [state])
+  useUnsavedChanges(state !== 'saved')
 
   return { lineup, change, state, retry: save }
 }

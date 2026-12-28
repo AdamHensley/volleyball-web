@@ -14,6 +14,9 @@ import { NextEvents } from './events/NextEvents'
 import { codeInAddress } from './join/joinCode'
 import { JoinedEvent } from './join/JoinedEvent'
 import { JoinForm } from './join/JoinForm'
+import { NavigationProvider } from './navigation/NavigationProvider'
+import { Pages } from './navigation/Pages'
+import { usePageAddress } from './navigation/useNavigation'
 import { Players } from './players/Players'
 import { PLAYERS_PATH } from './players/playersPath'
 import { MyEvents } from './profile/MyEvents'
@@ -22,22 +25,28 @@ import { eventIdInAddress } from './teams/teamsPath'
 
 function App() {
   return (
-    <AccountProvider>
-      <CurrentPage />
-    </AccountProvider>
+    <NavigationProvider>
+      <AccountProvider>
+        <Pages>
+          <CurrentPage />
+        </Pages>
+      </AccountProvider>
+    </NavigationProvider>
   )
 }
 
 function CurrentPage() {
-  const code = codeInAddress()
+  const address = usePageAddress()
+  const { pathname } = address
+  const code = codeInAddress(address)
   if (code !== null) return <JoinedEvent code={code} />
-  const eventId = eventIdInAddress()
+  const eventId = eventIdInAddress(address)
   if (eventId !== null) return <Teams eventId={eventId} />
-  if (window.location.pathname === EVENTS_PATH) return <YourEvents />
-  if (window.location.pathname === PAST_EVENTS_PATH) return <YourEvents over />
-  if (window.location.pathname === PLAYERS_PATH) return <YourPlayers />
-  if (window.location.pathname === DIRECTORS_PATH) return <ApproveDirectors />
-  if (window.location.pathname === ACCOUNT_PATH) return <YourAccount />
+  if (pathname === EVENTS_PATH) return <YourEvents />
+  if (pathname === PAST_EVENTS_PATH) return <YourEvents over />
+  if (pathname === PLAYERS_PATH) return <YourPlayers />
+  if (pathname === DIRECTORS_PATH) return <ApproveDirectors />
+  if (pathname === ACCOUNT_PATH) return <YourAccount />
   return <Home />
 }
 

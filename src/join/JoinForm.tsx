@@ -1,9 +1,19 @@
+import type { FormEvent } from 'react'
+import { useNavigate } from '../navigation/useNavigation'
 import { JOIN_PATH } from './joinCode'
 
 /** Asks for an event's code, then loads the page for it. */
 export function JoinForm() {
+  const navigate = useNavigate()
+
+  function open(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const code = String(new FormData(event.currentTarget).get('code'))
+    navigate(`${JOIN_PATH}?${new URLSearchParams({ code })}`)
+  }
+
   return (
-    <form className="join-form" action={JOIN_PATH}>
+    <form className="join-form" action={JOIN_PATH} onSubmit={open}>
       <label htmlFor="join-code">Have an event code?</label>
       <div className="join-form__row">
         <input

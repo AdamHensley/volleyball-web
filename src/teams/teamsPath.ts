@@ -4,6 +4,6 @@ const PREFIX = '/teams/'
 export const teamsPath = (eventId: string) => PREFIX + eventId
 
 /** The ID of the event whose teams this page shows, or null on every other page. */
-export function eventIdInAddress({ pathname } = window.location): string | null {
+export function eventIdInAddress({ pathname }: { pathname: string }): string | null {
   return pathname.startsWith(PREFIX) ? pathname.slice(PREFIX.length) : null
 }
