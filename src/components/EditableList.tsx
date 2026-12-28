@@ -113,7 +113,7 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
       {newLabel ? (
         <button
           type="button"
-          className="button button--primary"
+          className="button"
           // Once the form closes, its buttons are gone, so keyboards continue from here.
           autoFocus={adding === false}
           onClick={() => {
@@ -164,7 +164,7 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
                   <div className="editable-list__actions">
                     <button
                       type="button"
-                      className="button"
+                      className="button button--remove"
                       autoFocus
                       aria-label={`Confirm removing ${item.name}`}
                       // A 404 means it was already removed, perhaps on another device.
@@ -204,7 +204,7 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
                     </button>
                     <button
                       type="button"
-                      className="button"
+                      className="button button--remove"
                       aria-label={`Remove ${item.name}`}
                       onClick={() => setOpen({ id: item.id, action: 'remove' })}
                     >

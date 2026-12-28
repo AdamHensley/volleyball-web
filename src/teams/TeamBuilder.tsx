@@ -227,7 +227,7 @@ export function TeamBuilder({ event, players, saved, published }: Props) {
                   {!published && (
                     <button
                       type="button"
-                      className="button"
+                      className="button button--remove"
                       aria-label={`Remove ${name}`}
                       onClick={() => change(lineup.filter((_, other) => other !== index))}
                     >

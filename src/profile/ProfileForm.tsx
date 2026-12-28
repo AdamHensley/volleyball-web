@@ -132,7 +132,7 @@ export function ProfileForm({ profile, onSave, onCancel }: Props) {
           <input type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} />
         </label>
         {hasPhoto && (
-          <button type="button" className="button" onClick={() => setPhoto(null)}>
+          <button type="button" className="button button--remove" onClick={() => setPhoto(null)}>
             Remove photo
           </button>
         )}
