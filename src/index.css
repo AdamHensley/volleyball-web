@@ -5,6 +5,8 @@
   --accent: #e8743b;
   --ok: #2e9d5b;
   --down: #c8423b;
+  /* The background of every other item in a list. */
+  --stripe: light-dark(#f0f0f0, #2a2a2a);
   --warn: light-dark(#8a5a00, #f0b849);
 }
 
@@ -170,6 +172,11 @@ h1 {
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.teams-view__player:nth-of-type(even) {
+  background: var(--stripe);
 }
 
 .settings {
@@ -344,8 +351,12 @@ a {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.75rem 0;
+  padding: 0.75rem;
   border-top: 1px solid #8a8a8a66;
+}
+
+.editable-list__items > li:nth-child(even) {
+  background: var(--stripe);
 }
 
 .editable-list__name {
@@ -733,6 +744,11 @@ a.button {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* Only in lists of one column. Side by side, it would color whole columns. */
+.teams__players:not(.balance__players) > li:nth-child(even) .player-chip {
+  background: var(--stripe);
 }
 
 .player-chip__details {

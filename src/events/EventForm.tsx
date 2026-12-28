@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import type { components } from '../api/schema'
 import type { FormProps } from '../components/EditableList'
 import { coedMixes, DIVISIONS, FORMATS, mixLabel, type CompetitionRequest, type Division, type Format } from './options'
@@ -10,16 +10,14 @@ export function EventForm({ item: event, submitLabel, onSave, onCancel }: Props)
   const [saving, setSaving] = useState(false)
   const [format, setFormat] = useState<Format | ''>(event?.format ?? '')
   const [division, setDivision] = useState<Division | ''>(event?.division ?? '')
-  const nameInput = useRef<HTMLInputElement>(null)
 
   async function submit(submission: FormEvent<HTMLFormElement>) {
     submission.preventDefault()
     if (!format || !division) return
-    const form = submission.currentTarget
-    const fields = new FormData(form)
+    const fields = new FormData(submission.currentTarget)
     const men = Number(fields.get('men'))
     setSaving(true)
-    const saved = await onSave({
+    await onSave({
       type: event?.type ?? 'TOURNAMENT',
       name: String(fields.get('name')).trim(),
       startsOn: String(fields.get('startsOn')),
@@ -28,13 +26,6 @@ export function EventForm({ item: event, submitLabel, onSave, onCancel }: Props)
       ...(division === 'COED' && { coedMix: { men, women: FORMATS[format].teamSize - men } }),
     })
     setSaving(false)
-    // Ready for the next event.
-    if (saved && !event) {
-      form.reset()
-      setFormat('')
-      setDivision('')
-      nameInput.current?.focus()
-    }
   }
 
   return (
@@ -42,7 +33,6 @@ export function EventForm({ item: event, submitLabel, onSave, onCancel }: Props)
       <label className="item-form__wide">
         Event name
         <input
-          ref={nameInput}
           name="name"
           autoComplete="off"
           required
@@ -50,7 +40,7 @@ export function EventForm({ item: event, submitLabel, onSave, onCancel }: Props)
           pattern=".*\S.*"
           title="Enter a name"
           defaultValue={event?.name}
-          autoFocus={event !== undefined}
+          autoFocus
         />
       </label>
       <label className="item-form__wide">
