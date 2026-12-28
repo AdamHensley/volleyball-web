@@ -1,9 +1,12 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import type { components } from '../api/schema'
-import { SKILL_LEVELS } from '../players/skillLevels'
+import { Select } from '../components/Select'
+import { GENDER_OPTIONS, SKILL_LEVEL_OPTIONS } from '../players/skillLevels'
 import { Photo, PhotoCircle } from './Photo'
 import { shrinkPhoto } from './shrinkPhoto'
 import { STATES } from './states'
+
+const STATE_OPTIONS = Object.entries(STATES) as [keyof typeof STATES, string][]
 
 export type Profile = components['schemas']['Profile']
 export type ProfileRequest = components['schemas']['ProfileRequest']
@@ -85,42 +88,15 @@ export function ProfileForm({ profile, onSave, onCancel }: Props) {
         City
         <input name="city" autoComplete="address-level2" maxLength={60} defaultValue={profile?.city} {...required} />
       </label>
-      <label>
-        State
-        <select name="state" autoComplete="address-level1" required defaultValue={profile?.state ?? ''}>
-          <option value="" disabled>
-            Choose
-          </option>
-          {Object.entries(STATES).map(([code, state]) => (
-            <option key={code} value={code}>
-              {state}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Gender
-        <select name="gender" required defaultValue={profile?.gender ?? ''}>
-          <option value="" disabled>
-            Choose
-          </option>
-          <option value="WOMAN">Woman</option>
-          <option value="MAN">Man</option>
-        </select>
-      </label>
-      <label>
-        Skill level
-        <select name="skillLevel" required defaultValue={profile?.skillLevel ?? ''}>
-          <option value="" disabled>
-            Choose
-          </option>
-          {Object.entries(SKILL_LEVELS).map(([level, label]) => (
-            <option key={level} value={level}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select
+        label="State"
+        name="state"
+        autoComplete="address-level1"
+        options={STATE_OPTIONS}
+        defaultValue={profile?.state}
+      />
+      <Select label="Gender" name="gender" options={GENDER_OPTIONS} defaultValue={profile?.gender} />
+      <Select label="Skill level" name="skillLevel" options={SKILL_LEVEL_OPTIONS} defaultValue={profile?.skillLevel} />
       <div className="item-form__wide profile__photo">
         {photo === undefined ? (
           <Photo name={name} photoId={profile?.photoId} own />

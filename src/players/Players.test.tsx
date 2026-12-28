@@ -4,6 +4,7 @@ import type { User } from 'firebase/auth'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AccountProvider } from '../auth/AccountProvider'
 import { Players } from './Players'
+import { chooseOption, optionsIn } from '../test/chooseOption'
 
 const { auth } = vi.hoisted(() => ({ auth: { currentUser: null as unknown } }))
 
@@ -59,8 +60,8 @@ async function openSignedIn() {
 
 function fillIn(form: HTMLElement, name: string, gender: string, skillLevel: string) {
   fireEvent.change(within(form).getByLabelText('Name'), { target: { value: name } })
-  fireEvent.change(within(form).getByLabelText('Gender'), { target: { value: gender } })
-  fireEvent.change(within(form).getByLabelText('Skill level'), { target: { value: skillLevel } })
+  chooseOption('Gender', gender, form)
+  if (skillLevel) chooseOption('Skill level', skillLevel, form)
 }
 
 const formWith = (button: string) => screen.getByRole('button', { name: button }).closest('form')!
@@ -115,7 +116,7 @@ it('adds a player and clears the form for the next one', async () => {
   await openSignedIn()
   expect(screen.getByText(/No players yet/)).toBeInTheDocument()
 
-  fillIn(formWith('Add player'), ' Sam Rivera ', 'WOMAN', 'BB')
+  fillIn(formWith('Add player'), ' Sam Rivera ', 'Woman', 'BB')
   click('Add player')
 
   expect(await screen.findByText('Sam Rivera')).toBeInTheDocument()
@@ -124,19 +125,18 @@ it('adds a player and clears the form for the next one', async () => {
   ])
   expect(screen.getByLabelText('Name')).toHaveValue('')
   expect(screen.getByLabelText('Name')).toHaveFocus()
+  expect(screen.getByLabelText('Gender')).toHaveTextContent('Choose')
+  expect(screen.getByLabelText('Skill level')).toHaveTextContent('Choose')
 })
 
 it('offers the six skill levels from lowest to highest, and needs one', async () => {
   await openSignedIn()
   const form = formWith('Add player') as HTMLFormElement
-  const levels = within(within(form).getByLabelText('Skill level')).getAllByRole('option')
-  expect(levels.map((level) => level.textContent)).toEqual([
-    'Choose', 'C / Rec', 'B', 'BB', 'A', 'AA', 'AAA / Open',
-  ])
+  expect(optionsIn('Skill level', form)).toEqual(['C / Rec', 'B', 'BB', 'A', 'AA', 'AAA / Open'])
 
-  fillIn(form, 'Sam', 'WOMAN', '')
+  fillIn(form, 'Sam', 'Woman', '')
   expect(form.checkValidity()).toBe(false)
-  fillIn(form, 'Sam', 'WOMAN', 'AAA')
+  fillIn(form, 'Sam', 'Woman', 'AAA / Open')
   expect(form.checkValidity()).toBe(true)
 })
 
@@ -146,7 +146,7 @@ it('changes a player', async () => {
   const form = formWith('Save')
   expect(within(form).getByLabelText('Name')).toHaveValue('Sam Rivera')
 
-  fillIn(form, 'Sam Lee', 'WOMAN', 'AA')
+  fillIn(form, 'Sam Lee', 'Woman', 'AA')
   click('Save')
 
   expect(await screen.findByText('Sam Lee')).toBeInTheDocument()
@@ -159,10 +159,11 @@ it('changes only the skill level of a player who has a profile', async () => {
   await openSignedIn()
   expect(screen.getByRole('listitem')).toHaveTextContent('Woman · BB · Has a profile')
   click('Edit Sam Rivera')
-  const form = within(formWith('Save'))
-  expect(form.queryByLabelText('Name')).not.toBeInTheDocument()
+  const form = formWith('Save')
+  expect(within(form).queryByLabelText('Name')).not.toBeInTheDocument()
 
-  fireEvent.change(form.getByLabelText('Skill level'), { target: { value: 'A' } })
+  expect(within(form).getByLabelText('Skill level')).toHaveFocus()
+  chooseOption('Skill level', 'A', form)
   click('Save')
   await act(async () => {})
 
@@ -187,7 +188,7 @@ it('removes a player only after a second click', async () => {
 it('keeps what was typed when saving fails', async () => {
   changeStatus = 500
   await openSignedIn()
-  fillIn(formWith('Add player'), 'Jo', 'MAN', 'B')
+  fillIn(formWith('Add player'), 'Jo', 'Man', 'B')
   click('Add player')
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not add the player')
@@ -197,7 +198,7 @@ it('keeps what was typed when saving fails', async () => {
 it('says so when the sign-in has expired', async () => {
   changeStatus = 401
   await openSignedIn()
-  fillIn(formWith('Add player'), 'Jo', 'MAN', 'B')
+  fillIn(formWith('Add player'), 'Jo', 'Man', 'B')
   click('Add player')
 
   expect(await screen.findByRole('alert')).toHaveTextContent('sign-in has expired')
@@ -206,7 +207,7 @@ it('says so when the sign-in has expired', async () => {
 it('says so when the person is no longer a director', async () => {
   changeStatus = 403
   await openSignedIn()
-  fillIn(formWith('Add player'), 'Jo', 'MAN', 'B')
+  fillIn(formWith('Add player'), 'Jo', 'Man', 'B')
   click('Add player')
 
   expect(await screen.findByRole('alert')).toHaveTextContent('no longer a director')

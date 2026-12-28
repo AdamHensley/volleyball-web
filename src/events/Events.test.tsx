@@ -4,6 +4,7 @@ import type { NextOrObserver, User } from 'firebase/auth'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AccountProvider } from '../auth/AccountProvider'
 import { Events, PastEvents } from './Events'
+import { chooseOption, optionsIn } from '../test/chooseOption'
 
 const { auth } = vi.hoisted(() => ({ auth: { currentUser: null as unknown } }))
 
@@ -62,10 +63,8 @@ async function openSignedIn() {
 const formWith = (button: string) => screen.getByRole('button', { name: button }).closest('form')!
 const click = async (button: string) =>
   act(async () => void fireEvent.click(screen.getByRole('button', { name: button })))
-const choose = (form: HTMLElement, label: string, value: string) =>
+const type = (form: HTMLElement, label: string, value: string) =>
   fireEvent.change(within(form).getByLabelText(label), { target: { value } })
-const optionsIn = (form: HTMLElement, label: string) =>
-  within(within(form).getByLabelText(label)).getAllByRole('option').map((option) => option.textContent)
 
 beforeEach(() => {
   changes = []
@@ -109,17 +108,17 @@ it('creates a coed event, half and half unless changed, then shows the list with
   await openSignedIn()
   await click('Create new event')
   const form = formWith('Create event')
-  choose(form, 'Event name', ' Spring Open ')
-  choose(form, 'Date', '2027-03-20')
-  choose(form, 'Start time', '09:00')
-  choose(form, 'Division', 'COED')
+  type(form, 'Event name', ' Spring Open ')
+  type(form, 'Date', '2027-03-20')
+  type(form, 'Start time', '09:00')
+  chooseOption('Division', 'Coed', form)
   expect(within(form).queryByLabelText('Each team has')).not.toBeInTheDocument()
 
-  choose(form, 'Format', 'TWOS')
-  expect(optionsIn(form, 'Each team has')).toEqual(['1 man + 1 woman'])
-  choose(form, 'Format', 'FOURS')
-  expect(optionsIn(form, 'Each team has')).toEqual(['1 man + 3 women', '2 men + 2 women', '3 men + 1 woman'])
-  expect(within(form).getByLabelText('Each team has')).toHaveValue('2')
+  chooseOption('Format', '2s', form)
+  expect(optionsIn('Each team has', form)).toEqual(['1 man + 1 woman'])
+  chooseOption('Format', '4s', form)
+  expect(optionsIn('Each team has', form)).toEqual(['1 man + 3 women', '2 men + 2 women', '3 men + 1 woman'])
+  expect(within(form).getByLabelText('Each team has')).toHaveTextContent('2 men + 2 women')
   await click('Create event')
 
   expect(changes).toEqual([
@@ -159,11 +158,11 @@ it('keeps the form and what was typed when creating fails', async () => {
   await openSignedIn()
   await click('Create new event')
   const form = formWith('Create event')
-  choose(form, 'Event name', 'Queens')
-  choose(form, 'Date', '2027-03-20')
-  choose(form, 'Start time', '09:00')
-  choose(form, 'Format', 'FOURS')
-  choose(form, 'Division', 'WOMENS')
+  type(form, 'Event name', 'Queens')
+  type(form, 'Date', '2027-03-20')
+  type(form, 'Start time', '09:00')
+  chooseOption('Format', '4s', form)
+  chooseOption('Division', 'Women’s', form)
   await click('Create event')
 
   expect(screen.getByRole('alert')).toHaveTextContent('Could not add the event')
@@ -178,11 +177,11 @@ it('sends no coed mix for the other divisions', async () => {
   await openSignedIn()
   await click('Create new event')
   const form = formWith('Create event')
-  choose(form, 'Event name', 'Queens')
-  choose(form, 'Date', '2027-03-20')
-  choose(form, 'Start time', '09:00')
-  choose(form, 'Format', 'FOURS')
-  choose(form, 'Division', 'WOMENS')
+  type(form, 'Event name', 'Queens')
+  type(form, 'Date', '2027-03-20')
+  type(form, 'Start time', '09:00')
+  chooseOption('Format', '4s', form)
+  chooseOption('Division', 'Women’s', form)
   expect(within(form).queryByLabelText('Each team has')).not.toBeInTheDocument()
   await click('Create event')
 
@@ -194,6 +193,8 @@ it('needs every field', async () => {
   await openSignedIn()
   await click('Create new event')
   const form = formWith('Create event') as HTMLFormElement
+  await click('Create event')
+  expect(changes).toEqual([])
   const labels = ['Event name', 'Date', 'Start time', 'Format', 'Division']
   for (const label of labels) expect(within(form).getByLabelText(label)).toBeInvalid()
 })
@@ -205,9 +206,9 @@ it('edits an event, starting from what was saved', async () => {
   expect(within(form).getByLabelText('Event name')).toHaveValue('Sunset')
   expect(within(form).getByLabelText('Date')).toHaveValue('2027-05-01')
   expect(within(form).getByLabelText('Start time')).toHaveValue('18:30')
-  expect(within(form).getByLabelText('Each team has')).toHaveValue('1')
+  expect(within(form).getByLabelText('Each team has')).toHaveTextContent('1 man + 3 women')
 
-  choose(form, 'Each team has', '3')
+  chooseOption('Each team has', '3 men + 1 woman', form)
   await click('Save')
 
   expect(changes).toMatchObject([

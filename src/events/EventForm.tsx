@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import type { components } from '../api/schema'
 import type { FormProps } from '../components/EditableList'
+import { Select } from '../components/Select'
 import { coedMixes, DIVISIONS, FORMATS, mixLabel, type CompetitionRequest, type Division, type Format } from './options'
 
 type Props = FormProps<components['schemas']['Competition'], CompetitionRequest>
+
+const FORMAT_OPTIONS = Object.entries(FORMATS).map(([value, { name }]): [Format, string] => [value as Format, name])
+const DIVISION_OPTIONS = Object.entries(DIVISIONS) as [Division, string][]
 
 /** Fields for one event. The limits match the API's, so the browser explains most mistakes. */
 export function EventForm({ item: event, submitLabel, onSave, onCancel }: Props) {
@@ -63,50 +67,20 @@ export function EventForm({ item: event, submitLabel, onSave, onCancel }: Props)
         />
       </label>
       <p className="item-form__wide item-form__hint">Time zone: {timeZone.replaceAll('_', ' ')}</p>
-      <label>
-        Format
-        <select required value={format} onChange={(change) => setFormat(change.target.value as Format)}>
-          <option value="" disabled>
-            Choose
-          </option>
-          {Object.entries(FORMATS).map(([value, { name }]) => (
-            <option key={value} value={value}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Division
-        <select required value={division} onChange={(change) => setDivision(change.target.value as Division)}>
-          <option value="" disabled>
-            Choose
-          </option>
-          {Object.entries(DIVISIONS).map(([value, name]) => (
-            <option key={value} value={value}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select label="Format" options={FORMAT_OPTIONS} defaultValue={event?.format} onChange={setFormat} />
+      <Select label="Division" options={DIVISION_OPTIONS} defaultValue={event?.division} onChange={setDivision} />
       {format && division === 'COED' && (
-        <label className="item-form__wide">
-          Each team has
-          {/* The key goes back to half and half when the format changes. */}
-          <select
-            key={format}
-            name="men"
-            defaultValue={
-              event?.coedMix && event.format === format ? event.coedMix.men : FORMATS[format].teamSize / 2
-            }
-          >
-            {coedMixes(format).map((mix) => (
-              <option key={mix.men} value={mix.men}>
-                {mixLabel(mix)}
-              </option>
-            ))}
-          </select>
-        </label>
+        // The key goes back to half and half when the format changes.
+        <Select
+          key={format}
+          className="item-form__wide"
+          label="Each team has"
+          name="men"
+          options={coedMixes(format).map((mix) => [String(mix.men), mixLabel(mix)])}
+          defaultValue={String(
+            event?.coedMix && event.format === format ? event.coedMix.men : FORMATS[format].teamSize / 2,
+          )}
+        />
       )}
       <div className="item-form__wide item-form__buttons">
         <button type="submit" className="button" disabled={saving}>

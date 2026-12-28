@@ -6,6 +6,7 @@ import { AccountProvider } from '../auth/AccountProvider'
 import { MyEvents } from './MyEvents'
 import { MyProfile } from './MyProfile'
 import { shrinkPhoto } from './shrinkPhoto'
+import { chooseOption } from '../test/chooseOption'
 
 const { auth } = vi.hoisted(() => ({ auth: { currentUser: null as unknown } }))
 
@@ -63,9 +64,9 @@ function fillIn() {
   type('First name', ' Samantha ')
   type('Last name', 'Rivera')
   type('City', 'Phoenix')
-  type('State', 'AZ')
-  type('Gender', 'WOMAN')
-  type('Skill level', 'BB')
+  chooseOption('State', 'Arizona')
+  chooseOption('Gender', 'Woman')
+  chooseOption('Skill level', 'BB')
 }
 
 beforeEach(() => {
