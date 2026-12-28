@@ -3,7 +3,7 @@ import * as firebase from 'firebase/auth'
 import type { NextOrObserver, User } from 'firebase/auth'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AccountProvider } from '../auth/AccountProvider'
-import { Events, PastEvents } from './Events'
+import { Events } from './Events'
 import { chooseOption, optionsIn } from '../test/chooseOption'
 
 const { auth } = vi.hoisted(() => ({ auth: { currentUser: null as unknown } }))
@@ -101,7 +101,7 @@ it('lists events with their own date, division, format and coed mix', async () =
   expect(rows[1]).toHaveTextContent('SunsetMay 1, 2027, 6:30 PM · Coed 4s · 1 man + 3 women')
   expect(screen.getByRole('heading', { name: 'Tournaments' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Leagues' })).toBeInTheDocument()
-  expect(screen.getByText('No current leagues.')).toBeInTheDocument()
+  expect(screen.getByText('Coming soon.')).toBeInTheDocument()
 })
 
 it('creates a coed event, half and half unless changed, then shows the list with it', async () => {
@@ -245,13 +245,13 @@ it('shows past events ten at a time, latest first', async () => {
       ...kings, id: `past-${i}`, name: `Past ${i + 1}`, startsOn: `2025-01-${String(31 - i).padStart(2, '0')}`,
     })),
   ]
-  open(<PastEvents />)
+  open(<Events over />)
   await screen.findByText('Past 1')
   const names = () => screen.getAllByRole('listitem').map((row) => /^Past \d+?(?=Jan)/.exec(row.textContent!)?.[0])
 
   expect(names()).toEqual(Array.from({ length: 10 }, (_, i) => `Past ${i + 1}`))
   expect(screen.queryByText('Sunset')).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Create new event' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Upcoming events' })).toHaveAttribute('href', '/events')
   expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
 
   await click('Next')

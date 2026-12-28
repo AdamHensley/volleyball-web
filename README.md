@@ -120,10 +120,9 @@ someone became a director.
 
 ## Home and events pages
 
-Once someone signs in, the home page shows their next tournament with a countdown, and their current leagues. For a
-director, that is the next one they run or play in. `/events` lists everything upcoming under **Tournaments** and
-**Leagues**, and **Past events** leads to `/events/past`, which shows ten at a time. The API has no leagues yet, so that
-part is always empty.
+Once someone signs in, the home page shows their next tournament with a countdown. For a director, that is the next one
+they run or play in. `/events` lists their upcoming tournaments. The **Past events** link next to the list's heading leads
+to `/events/past`, the same page with the ones that are over, ten at a time. Leagues say **Coming soon** until the API has them.
 
 An event is upcoming until the end of its day. Its start time is on the clock where it is, in the time zone of the device
 that first set it. Events from before there were start times count down in days, until a director adds one.

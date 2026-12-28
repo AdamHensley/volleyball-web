@@ -393,11 +393,6 @@ a {
   margin: 0 0 0.75rem;
 }
 
-.editable-list h3 {
-  margin: 1.5rem 0 0;
-  font-size: 1.125rem;
-}
-
 .editable-list p {
   margin: 0.75rem 0;
 }
@@ -410,10 +405,24 @@ a {
   margin-top: 1rem;
 }
 
-.events-switch {
+/* A heading with a link next to it. */
+.section-heading {
   display: flex;
-  justify-content: center;
-  margin: 0 0 1.5rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+  margin-top: 1.5rem;
+}
+
+.section-heading h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+/* Easier to tap, without moving the list down. */
+.section-heading a {
+  margin: -0.625rem 0;
+  padding: 0.625rem 0;
 }
 
 .next-events {
@@ -515,6 +524,10 @@ a {
   flex: 1 1 10rem;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.editable-list__title {
+  font-size: 1.125rem;
 }
 
 .editable-list__actions {
@@ -1094,11 +1107,6 @@ a.button {
 
 .profile h2 {
   margin: 0 0 0.75rem;
-}
-
-.profile h3 {
-  margin: 1rem 0 0;
-  font-size: 1rem;
 }
 
 .profile p {

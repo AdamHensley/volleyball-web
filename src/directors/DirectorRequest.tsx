@@ -27,7 +27,7 @@ export function DirectorRequest({ account }: { account: Account }) {
       return (
         <>
           <p>
-            Only approved directors can run tournaments and leagues. If you ask, the person who approves directors
+            Only approved directors can run tournaments. If you ask, the person who approves directors
             sees your name and email address.
           </p>
           <button type="button" className="button" disabled={state === 'sending'} onClick={ask}>

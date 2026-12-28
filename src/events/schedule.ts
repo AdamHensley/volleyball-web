@@ -28,9 +28,6 @@ export const upcoming = <T extends Competition>(events: T[], now = new Date()) =
 export const past = <T extends Competition>(events: T[], now = new Date()) =>
   events.filter((event) => isPast(event, now)).sort((a, b) => bySoonest(b, a))
 
-// Leagues will be the second type. Until the API has them, there are none.
-export const isLeague = ({ type }: Competition) => type !== 'TOURNAMENT'
-
 /** The next event to start. One that started today only counts when nothing else starts today. */
 export function nextOf<T extends Competition>(events: T[], now = new Date()): T | undefined {
   const coming = upcoming(events, now)
