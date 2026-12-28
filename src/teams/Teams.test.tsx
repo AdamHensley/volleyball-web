@@ -26,6 +26,7 @@ const final = {
 }
 
 let user: User | null
+let players: object[]
 let director: boolean
 let events: object[]
 let saved: string[][]
@@ -45,7 +46,7 @@ async function fakeApi(request: Request) {
   const path = new URL(request.url).pathname
   if (path === '/api/v1/me') return Response.json({ id: '1', name: 'Ana', email: 'ana@example.com', director, admin: false })
   if (path === '/api/v1/competitions') return Response.json(events)
-  if (path === '/api/v1/players') return Response.json([alex, jo, sam])
+  if (path === '/api/v1/players') return Response.json(players)
   if (path === '/api/v1/profiles/search') return Response.json([{ ...bo, id: 'bo-profile', city: 'Mesa', state: 'AZ', onYourList: false }])
   if (path === '/api/v1/players/from-profile') return Response.json(bo)
   if (path === '/api/v1/competitions/sunset-id/teams/balanced') {
@@ -81,6 +82,7 @@ beforeEach(() => {
   user = { uid: '1' } as User
   director = true
   events = [event]
+  players = [alex, jo, sam]
   saved = [['alex-id'], []]
   sent = []
   answerSave = () => Promise.resolve(Response.json({}))
@@ -138,6 +140,47 @@ it('puts a player on a team with two taps, and saves it', async () => {
   expect(area('Team 1').getByText('✓ Ready')).toBeInTheDocument()
   expect(screen.getByText('1 of 2 teams ready')).toBeInTheDocument()
   expect(area('Not on a team').queryByText('Sam Rivera')).not.toBeInTheDocument()
+})
+
+it('filters the players without a team by name and skill level', async () => {
+  await open()
+  const pool = area('Not on a team')
+  const search = (value: string) => fireEvent.change(pool.getByLabelText('Search players'), { target: { value } })
+  const listed = () => pool.queryAllByRole('listitem').map((item) => item.textContent)
+  expect(listed()).toEqual(['Jo ParkMan · AA', 'Sam RiveraWoman · BB'])
+
+  search('RIV')
+  expect(listed()).toEqual(['Sam RiveraWoman · BB'])
+  expect(pool.getByRole('heading')).toHaveTextContent('Not on a team (1 of 2)')
+  search('aa')
+  expect(listed()).toEqual(['Jo ParkMan · AA'])
+
+  // Alex is on a team already.
+  search('alex')
+  expect(listed()).toEqual([])
+  expect(pool.getByText('No one without a team matches “alex”.')).toBeInTheDocument()
+  expect(pool.getByText('Already on a team: Alex Kim (Team 1)')).toBeInTheDocument()
+  expect(area('Team 1').getByText('Alex Kim')).toBeInTheDocument()
+
+  search('')
+  expect(listed()).toHaveLength(2)
+})
+
+it('names only some of the players on teams when a search fits many', async () => {
+  players = Array.from({ length: 7 }, (_, i) => ({ ...jo, id: `jo-${i}`, name: `Jo ${i}` }))
+  saved = [players.map((player) => (player as typeof jo).id)]
+  await open()
+  fireEvent.change(screen.getByLabelText('Search players'), { target: { value: 'jo' } })
+  expect(screen.getByText(/^Already on a team: Jo 0 \(Team 1\).*Jo 4 \(Team 1\) and 2 more$/)).toBeInTheDocument()
+})
+
+it('puts a player who was searched for on a team', async () => {
+  await open()
+  fireEvent.change(screen.getByLabelText('Search players'), { target: { value: 'sam' } })
+  await click(/^Sam Rivera/)
+  await click('Put Sam Rivera on Team 1')
+  expect(sent).toEqual([[['alex-id', 'sam-id'], []]])
+  expect(screen.getByText('Already on a team: Sam Rivera (Team 1)')).toBeInTheDocument()
 })
 
 it('warns about the coed mix, but still saves', async () => {
