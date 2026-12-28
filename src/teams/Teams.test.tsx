@@ -71,6 +71,9 @@ async function fakeApi(request: Request) {
 async function open(path = '/teams/sunset-id') {
   window.history.replaceState(null, '', path)
   await act(async () => void render(<App />))
+  // Everything that changes an event is in edit mode.
+  const editMode = screen.queryByRole('switch', { name: 'Edit mode' })
+  if (editMode) fireEvent.click(editMode)
 }
 
 const area = (name: string) => within(screen.getByRole('region', { name }))

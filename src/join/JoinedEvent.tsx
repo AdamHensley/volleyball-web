@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
 import { BracketView } from '../bracket/BracketView'
+import { Page } from '../components/Page'
+import { useHashTarget } from '../components/useHashTarget'
 import { describe, type Competition } from '../events/describe'
 import { JoinForm } from './JoinForm'
 
@@ -50,13 +52,27 @@ export function JoinedEvent({ code }: { code: string }) {
   const [state, setState] = useState<State>('loading')
   const load = useCallback(() => void findEvent(code).then(setState), [code])
   useEffect(load, [load])
+  const joined = typeof state === 'object' ? state : null
+  useHashTarget(joined !== null)
 
+  return (
+    <Page
+      wide
+      company={joined?.event.companyName}
+      links={typeof joined?.bracket === 'object' ? [{ label: 'Bracket', href: '#bracket' }] : []}
+    >
+      <EventContent state={state} onRetry={load} />
+    </Page>
+  )
+}
+
+function EventContent({ state, onRetry }: { state: State; onRetry: () => void }) {
   if (state === 'loading') return <p role="status">Opening the event…</p>
   if (state === 'failed') {
     return (
       <div className="joined-event">
         <p role="alert">Could not open the event. Check your connection and try again.</p>
-        <button type="button" className="button" onClick={load}>
+        <button type="button" className="button" onClick={onRetry}>
           Try again
         </button>
       </div>
@@ -76,18 +92,18 @@ export function JoinedEvent({ code }: { code: string }) {
   const published = typeof bracket === 'object'
   return (
     <section className="joined-event">
-      <h2>{event.name}</h2>
+      <h1>{event.name}</h1>
       {event.companyName && <p className="joined-event__company">Hosted by {event.companyName}</p>}
       <p>{describe(event)}</p>
       {bracket === 'failed' && (
         <>
           <p role="alert">Could not load the bracket.</p>
-          <button type="button" className="button" onClick={load}>
+          <button type="button" className="button" onClick={onRetry}>
             Try again
           </button>
         </>
       )}
-      {published ? <BracketAndTeams {...bracket} /> : <Players players={players} onRetry={load} />}
+      {published ? <BracketAndTeams {...bracket} /> : <Players players={players} onRetry={onRetry} />}
       <p className="joined-event__next">
         {published ? 'Live scores will show up here.' : 'The bracket, teams and live scores will show up here.'}
       </p>
@@ -98,7 +114,7 @@ export function JoinedEvent({ code }: { code: string }) {
 function BracketAndTeams({ bracket, teams }: PublishedBracket) {
   return (
     <>
-      <h3>Bracket</h3>
+      <h3 id="bracket">Bracket</h3>
       <BracketView bracket={bracket} teams={teams.map(({ playerNames }) => playerNames)} />
       <h3>Teams ({teams.length})</h3>
       <ul className="joined-event__players">

@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { DirectorsOnly } from '../auth/DirectorsOnly'
+import { SignIn } from '../auth/SignIn'
+import { useAccount } from '../auth/useAccount'
 import { BracketEditor } from '../bracket/BracketEditor'
 import type { Bracket } from '../bracket/layout'
+import { Page } from '../components/Page'
+import { useHashTarget } from '../components/useHashTarget'
 import { describe, type Competition } from '../events/describe'
 import { FindPlayers } from '../players/FindPlayers'
+import { EditSwitch } from './EditSwitch'
+import { EventDetails } from './EventDetails'
 import type { Lineup } from './lineup'
 import type { Player } from './rules'
 import { TeamBuilder } from './TeamBuilder'
+import { TeamsView } from './TeamsView'
 import { useSavedLineup } from './useSavedLineup'
 
 type Loaded = { event: Competition; players: Player[]; lineup: Lineup; bracket: Bracket | null }
@@ -41,10 +48,17 @@ async function load(eventId: string): Promise<State> {
   }
 }
 
-/** The teams in one of the organizer's events. */
+/** The page of one of the organizer's events, with its teams and bracket. */
 export function Teams({ eventId }: { eventId: string }) {
   return (
-    <DirectorsOnly>
+    <DirectorsOnly
+      otherwise={
+        <Page>
+          <h1>Your event</h1>
+          <SignIn />
+        </Page>
+      }
+    >
       <EventTeams eventId={eventId} />
     </DirectorsOnly>
   )
@@ -54,14 +68,42 @@ function EventTeams({ eventId }: { eventId: string }) {
   const [state, setState] = useState<State>('loading')
   const open = useCallback(() => void load(eventId).then(setState), [eventId])
   useEffect(open, [open])
+  const { account } = useAccount()
+  const [editing, setEditing] = useState(false)
+  const opened = typeof state === 'object'
+  useHashTarget(opened)
+  // From the latest state, because a player and the event's details can be saved at the same time.
+  const change = (update: Update) => setState((now) => (typeof now === 'object' ? update(now) : now))
 
+  return (
+    <Page
+      wide
+      company={typeof account === 'string' ? undefined : account.companyName}
+      links={opened ? [{ label: 'Bracket', href: '#bracket' }] : []}
+      action={opened && <EditSwitch on={editing} onChange={setEditing} />}
+    >
+      <EventContent state={state} editing={editing} onChange={change} onRetry={open} />
+    </Page>
+  )
+}
+
+type Update = (now: Loaded) => Loaded
+
+type ContentProps = {
+  state: State
+  editing: boolean
+  onChange: (update: Update) => void
+  onRetry: () => void
+}
+
+function EventContent({ state, editing, onChange, onRetry }: ContentProps) {
   if (state === 'loading') return <p role="status">Loading teams…</p>
   if (state === 'not-found') return <p role="alert">This isn’t one of your events. It may have been removed.</p>
   if (state === 'failed') {
     return (
       <div className="teams">
         <p role="alert">Could not load the teams. Check your connection and try again.</p>
-        <button type="button" className="button" onClick={open}>
+        <button type="button" className="button" onClick={onRetry}>
           Try again
         </button>
       </div>
@@ -69,25 +111,30 @@ function EventTeams({ eventId }: { eventId: string }) {
   }
   return (
     <section className="teams">
-      <h2>{state.event.name}</h2>
+      <h1>{state.event.name}</h1>
       <p className="teams__details">{describe(state.event)}</p>
-      <details className="editable-list teams__find">
-        <summary>Find more players</summary>
-        <FindPlayers
-          onAdded={(player) =>
-            setState({
-              ...state,
-              players: [...state.players.filter(({ id }) => id !== player.id), player].sort(byName),
-            })
-          }
-        />
-      </details>
-      <TeamsAndBracket {...state} />
+      {editing && (
+        <>
+          <EventDetails event={state.event} onChange={(event) => onChange((now) => ({ ...now, event }))} />
+          <details className="editable-list teams__find">
+            <summary>Find more players</summary>
+            <FindPlayers
+              onAdded={(player) =>
+                onChange((now) => ({
+                  ...now,
+                  players: [...now.players.filter(({ id }) => id !== player.id), player].sort(byName),
+                }))
+              }
+            />
+          </details>
+        </>
+      )}
+      <TeamsAndBracket {...state} editing={editing} />
     </section>
   )
 }
 
-function TeamsAndBracket({ event, players, lineup: initial, bracket: initialBracket }: Loaded) {
+function TeamsAndBracket({ event, players, lineup: initial, bracket: initialBracket, editing }: Loaded & { editing: boolean }) {
   const saved = useSavedLineup(event.id, initial)
   const [bracket, setBracket] = useState(initialBracket)
 
@@ -97,16 +144,20 @@ function TeamsAndBracket({ event, players, lineup: initial, bracket: initialBrac
     saved.change(lineup)
   }
 
+  const teams = saved.lineup.map((ids) => players.filter(({ id }) => ids.includes(id)))
+  if (!editing) return <TeamsView event={event} teams={teams} bracket={bracket} saveState={saved.state} />
   return (
     <>
       <TeamBuilder event={event} players={players} saved={{ ...saved, change }} published={bracket?.published ?? false} />
-      <BracketEditor
-        event={event}
-        bracket={bracket}
-        teams={saved.lineup.map((ids) => players.filter(({ id }) => ids.includes(id)).map(({ name }) => name))}
-        teamsSaved={saved.state === 'saved'}
-        onChange={setBracket}
-      />
+      <div id="bracket">
+        <BracketEditor
+          event={event}
+          bracket={bracket}
+          teams={teams.map((team) => team.map(({ name }) => name))}
+          teamsSaved={saved.state === 'saved'}
+          onChange={setBracket}
+        />
+      </div>
     </>
   )
 }

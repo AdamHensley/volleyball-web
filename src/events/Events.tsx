@@ -12,6 +12,7 @@ export function Events() {
   return (
     <DirectorsOnly>
       <EditableList
+        id="events"
         heading="Your events"
         noun="event"
         addLabel="Create event"

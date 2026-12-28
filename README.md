@@ -95,16 +95,23 @@ To sign in locally, copy the two Firebase values from `.env.staging` to `.env.lo
 
 Only approved directors see **Your events** and **Your players**. Anyone else who signs in can ask to be one, and
 sees whether their request is waiting or was declined. Admins approve, decline and remove directors at `/directors`,
-linked next to their sign-in. The API decides who is an admin and refuses everyone else. See
+linked from their home and account pages. The API decides who is an admin and refuses everyone else. See
 [volleyball-api's README](https://github.com/AdamHensley/volleyball-api#directors).
 
-Directors can name their company on the home page. Everyone who opens one of their events with its code sees the
+Directors can name their company on their account page. Everyone who opens one of their events with its code sees the
 name. Each director's player list stays private to them.
+
+## Navigation bar and account page
+
+Every page is wrapped in `src/components/Page.tsx`, which draws the bar at the top. On the left is the company or club
+the page belongs to: the event's on `/join`, the director's own elsewhere, and Sandbagger Sport if there's none. Each page
+passes its own links, such as **Bracket** on an event, and the right side leads to `/account`. That is where people
+change their profile and company name, ask to be a director and sign out.
 
 ## Player profiles
 
-Anyone who signs in can create a player profile on the home page, and then sees the upcoming and past events they
-play in. Directors search for profiles under **Find players**, on the home page and in the team builder, and add
+Anyone who signs in can create a player profile on their account page. The home page lists the upcoming and past
+events they play in. Directors search for profiles under **Find players**, on the home page and in the team builder, and add
 people to their own list. Photos are cut to a 400-pixel square in the browser (`src/profile/shrinkPhoto.ts`) before
 they are sent. The rules are in [volleyball-api's README](https://github.com/AdamHensley/volleyball-api#player-profiles).
 
@@ -116,7 +123,8 @@ type it in. The API makes the codes and decides when they stop working, which is
 
 ## Teams
 
-`/teams/<event ID>` is where an organizer builds an event's teams, opened with **Teams** in **Your events**.
+`/teams/<event ID>` shows an organizer their event's teams and bracket, opened with **Teams** in **Your events**.
+The **Edit mode** switch in the bar turns on everything that changes the event, and is off when the page opens.
 Players are dragged with [dnd kit](https://dndkit.com), or chosen with a tap and then placed with another.
 Every change is saved. Teams that break the event's size or coed mix are saved too, with a warning.
 **Make balanced teams** asks who is playing and has the API split them into teams of even skill, which replace the

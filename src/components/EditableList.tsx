@@ -12,6 +12,8 @@ export type FormProps<T, Request> = {
 }
 
 type Props<T extends Item, Request> = {
+  /** Lets the bar at the top link to the list. */
+  id?: string
   heading: string
   /** What one item is called, such as "player". */
   noun: string
@@ -41,7 +43,7 @@ async function fetchItems<T>(load: () => Promise<{ data?: T[] }>): Promise<T[] |
 
 /** An organizer's list of something, with a form to add to it and buttons to edit and remove each item. */
 export function EditableList<T extends Item, Request>(props: Props<T, Request>) {
-  const { heading, noun, addLabel, emptyText, note, load, add, save, remove, details, picture, share, link, form } =
+  const { id, heading, noun, addLabel, emptyText, note, load, add, save, remove, details, picture, share, link, form } =
     props
   const headingId = useId()
   const [items, setItems] = useState<T[] | null>(null)
@@ -74,7 +76,7 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
   }
 
   return (
-    <section className="editable-list" aria-labelledby={headingId}>
+    <section id={id} className="editable-list" aria-labelledby={headingId}>
       <h2 id={headingId}>{heading}</h2>
       {note && <p>{note}</p>}
       {form({ submitLabel: addLabel, onSave: (body) => change('add', () => add(body)) })}
