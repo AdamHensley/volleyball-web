@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { ACCOUNT_PATH } from '../account/accountPath'
 import { api } from '../api/client'
+import { useAccount } from '../auth/useAccount'
 import { describe, type Competition } from '../events/describe'
 import { joinLink } from '../join/joinCode'
 
@@ -17,6 +19,12 @@ function today() {
 
 /** The tournaments and leagues where a director put the signed-in player on a team. */
 export function MyEvents() {
+  const { account } = useAccount()
+  // The key drops one person's events when another signs in.
+  return typeof account === 'string' ? null : <OwnEvents key={account.id} />
+}
+
+function OwnEvents() {
   const [events, setEvents] = useState<Competition[] | 'loading' | 'failed'>('loading')
   const load = useCallback(() => void fetchEvents().then(setEvents), [])
   useEffect(load, [load])
@@ -40,7 +48,12 @@ export function MyEvents() {
 
 function Lists({ events }: { events: Competition[] }) {
   if (events.length === 0) {
-    return <p>None yet. Tournaments and leagues show up here when a director puts you on a team.</p>
+    return (
+      <p>
+        None yet. Tournaments and leagues show up here when a director puts you on a team. Directors find you by your
+        player profile, which you can create and change in <a href={ACCOUNT_PATH}>your account</a>.
+      </p>
+    )
   }
   const date = today()
   // The API sends the latest first. What's next matters most, so upcoming events are the other way around.

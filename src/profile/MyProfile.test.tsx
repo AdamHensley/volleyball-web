@@ -3,6 +3,7 @@ import * as firebase from 'firebase/auth'
 import type { NextOrObserver, User } from 'firebase/auth'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AccountProvider } from '../auth/AccountProvider'
+import { MyEvents } from './MyEvents'
 import { MyProfile } from './MyProfile'
 import { shrinkPhoto } from './shrinkPhoto'
 
@@ -45,12 +46,12 @@ async function fakeApi(request: Request) {
   return profile ? Response.json(profile) : new Response(null, { status: 404 })
 }
 
-const open = () =>
+const open = (page = <MyProfile />) =>
   act(
     async () =>
       void render(
         <AccountProvider>
-          <MyProfile />
+          {page}
         </AccountProvider>,
       ),
   )
@@ -99,7 +100,6 @@ it('shows nothing, and asks for nothing, when signed out', async () => {
 it('creates a profile, after confirming the age', async () => {
   profile = null
   await open()
-  expect(screen.queryByText('Events you play in')).not.toBeInTheDocument()
 
   await click('Create a player profile')
   fillIn()
@@ -115,7 +115,6 @@ it('creates a profile, after confirming the age', async () => {
     searchable: true,
   })
   expect(screen.getByText('Woman · BB · Phoenix, AZ')).toBeInTheDocument()
-  expect(screen.getByText('Events you play in')).toBeInTheDocument()
 })
 
 it('changes a profile and hides it from directors', async () => {
@@ -200,7 +199,7 @@ it('lists upcoming events soonest first, and past events latest first', async ()
     { ...event, id: '2', name: 'Recent', startsOn: '2027-04-30', joinCode: 'C7MP2XQ9' },
     { ...event, id: '1', name: 'Old', startsOn: '2026-05-01' },
   ]
-  await open()
+  await open(<MyEvents />)
   vi.useRealTimers()
 
   const upcoming = within(screen.getByRole('list', { name: 'Upcoming' })).getAllByRole('listitem')
@@ -211,4 +210,10 @@ it('lists upcoming events soonest first, and past events latest first', async ()
   expect(past[1]).toHaveTextContent('Old')
   expect(screen.getByRole('link', { name: 'Open Later' }).getAttribute('href')).toMatch(/\/join\?code=K7MP2XQ9$/)
   expect(screen.queryByRole('link', { name: 'Open Old' })).not.toBeInTheDocument()
+})
+
+it('says how to get into events when there are none', async () => {
+  await open(<MyEvents />)
+  expect(screen.getByText(/None yet/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'your account' })).toHaveAttribute('href', '/account')
 })
