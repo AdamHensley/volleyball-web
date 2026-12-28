@@ -101,6 +101,13 @@ linked next to their sign-in. The API decides who is an admin and refuses everyo
 Directors can name their company on the home page. Everyone who opens one of their events with its code sees the
 name. Each director's player list stays private to them.
 
+## Player profiles
+
+Anyone who signs in can create a player profile on the home page, and then sees the upcoming and past events they
+play in. Directors search for profiles under **Find players**, on the home page and in the team builder, and add
+people to their own list. Photos are cut to a 400-pixel square in the browser (`src/profile/shrinkPhoto.ts`) before
+they are sent. The rules are in [volleyball-api's README](https://github.com/AdamHensley/volleyball-api#player-profiles).
+
 ## Event codes
 
 Every event has an 8-character code. Its organizer shares it from **Your events**, as text, a link or a QR
@@ -127,6 +134,7 @@ The policy promises to delete an account within 30 days of a request. That is tw
    ```sql
    DELETE FROM competitions WHERE organizer_id = '<User UID>';
    DELETE FROM players WHERE organizer_id = '<User UID>';
+   DELETE FROM player_profiles WHERE account_id = '<User UID>';
    DELETE FROM director_requests WHERE account_id = '<User UID>';
    DELETE FROM director_companies WHERE account_id = '<User UID>';
    DELETE FROM director_access WHERE account_id = '<User UID>';

@@ -9,6 +9,7 @@ import { codeInAddress } from './join/joinCode'
 import { JoinedEvent } from './join/JoinedEvent'
 import { JoinForm } from './join/JoinForm'
 import { Players } from './players/Players'
+import { MyProfile } from './profile/MyProfile'
 import { Teams } from './teams/Teams'
 import { eventIdInAddress } from './teams/teamsPath'
 
@@ -86,9 +87,13 @@ function Home() {
         events, keep a private list of their players and skill levels, and put them on teams. Brackets and
         live scores are on the way.
       </p>
-      <p>To see an event, all you need is its code. To run events, sign in and ask to be a director. We approve each one.</p>
+      <p>
+        To see an event, all you need is its code. To play, sign in and create a player profile, so that directors can
+        add you to their teams. To run events, sign in and ask to be a director. We approve each one.
+      </p>
       <JoinForm />
       <SignIn />
+      <MyProfile />
       <Company />
       <Events />
       <Players />

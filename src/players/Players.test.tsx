@@ -154,6 +154,21 @@ it('changes a player', async () => {
   expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
 })
 
+it('changes only the skill level of a player who has a profile', async () => {
+  stored = [{ ...sam, hasProfile: true } as typeof sam]
+  await openSignedIn()
+  expect(screen.getByRole('listitem')).toHaveTextContent('Woman · BB · Has a profile')
+  click('Edit Sam Rivera')
+  const form = within(formWith('Save'))
+  expect(form.queryByLabelText('Name')).not.toBeInTheDocument()
+
+  fireEvent.change(form.getByLabelText('Skill level'), { target: { value: 'A' } })
+  click('Save')
+  await act(async () => {})
+
+  expect(changes[0].body).toEqual({ name: 'Sam Rivera', gender: 'WOMAN', skillLevel: 'A' })
+})
+
 it('removes a player only after a second click', async () => {
   await openSignedIn()
   click('Remove Sam Rivera')

@@ -66,7 +66,7 @@ export function SignInOptions({ auth }: { auth: Auth }) {
     <div className="sign-in">
       {!finishing && (
         <>
-          <p className="sign-in__hint">Sign in to run events, once you’re approved as a director. You don’t need an account to see an event.</p>
+          <p className="sign-in__hint">Sign in to create a player profile, or to run events once you’re approved as a director. You don’t need an account to see an event.</p>
           <button
             type="button"
             className="button"

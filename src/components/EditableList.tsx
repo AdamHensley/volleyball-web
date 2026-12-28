@@ -24,6 +24,8 @@ type Props<T extends Item, Request> = {
   save: (id: string, body: Request) => Promise<{ response: Response }>
   remove: (id: string) => Promise<{ response: Response }>
   details: (item: T) => ReactNode
+  /** Shown before the name. */
+  picture?: (item: T) => ReactNode
   /** What the Share button opens. Items without anything to share have no button. */
   share?: (item: T) => ReactNode
   /** A page about the item, linked next to its buttons. */
@@ -39,7 +41,8 @@ async function fetchItems<T>(load: () => Promise<{ data?: T[] }>): Promise<T[] |
 
 /** An organizer's list of something, with a form to add to it and buttons to edit and remove each item. */
 export function EditableList<T extends Item, Request>(props: Props<T, Request>) {
-  const { heading, noun, addLabel, emptyText, note, load, add, save, remove, details, share, link, form } = props
+  const { heading, noun, addLabel, emptyText, note, load, add, save, remove, details, picture, share, link, form } =
+    props
   const headingId = useId()
   const [items, setItems] = useState<T[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -108,6 +111,7 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
             const shared = share?.(item)
             return (
               <li key={item.id}>
+                {picture?.(item)}
                 <span className="editable-list__name">
                   {item.name}
                   <span className="editable-list__details">{details(item)}</span>

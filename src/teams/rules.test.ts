@@ -10,7 +10,7 @@ const coed1And3 = { ...coed4s, coedMix: { men: 1, women: 3 } } as const
 /** Builds a team from letters, such as "MMW" for two men and a woman. */
 const team = (letters: string): Player[] =>
   [...letters].map((letter, i) => ({
-    id: String(i), name: letter, gender: letter === 'M' ? 'MAN' : 'WOMAN', skillLevel: 'B',
+    id: String(i), name: letter, gender: letter === 'M' ? 'MAN' : 'WOMAN', skillLevel: 'B', hasProfile: false,
   }))
 
 it.each([

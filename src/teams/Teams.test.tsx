@@ -16,6 +16,8 @@ const event = {
 const alex = { id: 'alex-id', name: 'Alex Kim', gender: 'MAN', skillLevel: 'C' }
 const jo = { id: 'jo-id', name: 'Jo Park', gender: 'MAN', skillLevel: 'AA' }
 const sam = { id: 'sam-id', name: 'Sam Rivera', gender: 'WOMAN', skillLevel: 'BB' }
+/** Has a profile, and isn't on the list until they are added. */
+const bo = { id: 'bo-id', name: 'Bo Diaz', gender: 'WOMAN', skillLevel: 'A', hasProfile: true }
 
 let user: User | null
 let director: boolean
@@ -30,6 +32,8 @@ async function fakeApi(request: Request) {
   if (path === '/api/v1/me') return Response.json({ id: '1', name: 'Ana', email: 'ana@example.com', director, admin: false })
   if (path === '/api/v1/competitions') return Response.json(events)
   if (path === '/api/v1/players') return Response.json([alex, jo, sam])
+  if (path === '/api/v1/profiles/search') return Response.json([{ ...bo, id: 'bo-profile', city: 'Mesa', state: 'AZ', onYourList: false }])
+  if (path === '/api/v1/players/from-profile') return Response.json(bo)
   if (path !== '/api/v1/competitions/sunset-id/teams') return new Response(null, { status: 404 })
   if (request.method === 'PUT') {
     const body = (await request.json()) as { teams: { playerIds: string[] }[] }
@@ -81,6 +85,17 @@ it('shows the saved teams and who is left', async () => {
   expect(area('Team 2').getByText('Needs 1 more man and 1 more woman')).toBeInTheDocument()
   expect(area('Not on a team').getByRole('heading')).toHaveTextContent('Not on a team (2)')
   expect(screen.getByText('0 of 2 teams ready')).toBeInTheDocument()
+})
+
+it('puts a player who was just found on a team', async () => {
+  await open()
+  fireEvent.change(screen.getByLabelText('Player’s name'), { target: { value: 'bo' } })
+  await act(async () => void fireEvent.submit(screen.getByLabelText('Player’s name').closest('form')!))
+  await act(async () => void fireEvent.click(screen.getByLabelText('Add Bo Diaz')))
+  await click(/^Bo Diaz/)
+  await click('Put Bo Diaz on Team 1')
+
+  expect(sent).toEqual([[['alex-id', 'bo-id'], []]])
 })
 
 it('puts a player on a team with two taps, and saves it', async () => {
