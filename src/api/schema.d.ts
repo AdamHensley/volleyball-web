@@ -12,11 +12,58 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change a player */
+        /**
+         * Change a player
+         * @description For a player who has a profile, only the skill level changes.
+         */
         put: operations["updatePlayer"];
         post?: never;
         /** Remove a player */
         delete: operations["deletePlayer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your player profile */
+        get: operations["getMyProfile"];
+        /**
+         * Create or change your player profile
+         * @description Your name and gender also change on the list of every director who added your profile.
+         */
+        put: operations["saveMyProfile"];
+        post?: never;
+        /**
+         * Delete your player profile and photo
+         * @description Directors who added you keep your name, gender and skill level on their list, without a link to you.
+         */
+        delete: operations["deleteMyProfile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/profile/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your photo */
+        get: operations["getMyPhoto"];
+        /** Add or replace your photo */
+        put: operations["saveMyPhoto"];
+        post?: never;
+        /** Remove your photo */
+        delete: operations["deleteMyPhoto"];
         options?: never;
         head?: never;
         patch?: never;
@@ -101,6 +148,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find players by name
+         * @description The first 20, by name. Leaves out players who turned this off.
+         */
+        post: operations["searchProfiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/players": {
         parameters: {
             query?: never;
@@ -113,6 +180,26 @@ export interface paths {
         put?: never;
         /** Add a player */
         post: operations["createPlayer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/players/from-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a player from their own profile
+         * @description Their name and gender follow the profile. The skill level starts as theirs, and is then yours to change. Adding someone again changes nothing.
+         */
+        post: operations["addProfileToPlayers"];
         delete?: never;
         options?: never;
         head?: never;
@@ -208,6 +295,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The photo of a player you can find or have on your list */
+        get: operations["getPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -217,6 +321,26 @@ export interface paths {
         };
         /** The signed-in person, and what they may do */
         get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/competitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The events you play in, latest date first
+         * @description Every upcoming and past event where a director put your profile on a team. Doesn't say which team.
+         */
+        get: operations["listMyCompetitions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -332,6 +456,74 @@ export interface components {
              * @enum {string}
              */
             skillLevel: "C" | "B" | "BB" | "A" | "AA" | "AAA";
+            /** @description Whether you added them from their own profile. Their name and gender then follow it. */
+            hasProfile: boolean;
+            /**
+             * Format: uuid
+             * @description The photo in their profile, if there is one
+             */
+            photoId?: string;
+        };
+        ProfileRequest: {
+            /** @example Samantha */
+            firstName: string;
+            /** @example Rivera */
+            lastName: string;
+            /**
+             * @description Optional
+             * @example Sam
+             */
+            nickname?: string;
+            /**
+             * @description Only the city, never an address
+             * @example Phoenix
+             */
+            city: string;
+            /** @enum {string} */
+            state: "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "DC" | "FL" | "GA" | "HI" | "ID" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "OR" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY";
+            /** @enum {string} */
+            gender: "WOMAN" | "MAN";
+            /**
+             * @description Lowest to highest: C (Rec), B, BB, A, AA, AAA (Open)
+             * @enum {string}
+             */
+            skillLevel: "C" | "B" | "BB" | "A" | "AA" | "AAA";
+            /** @description Whether directors can find it */
+            searchable: boolean;
+        };
+        Profile: {
+            /** @example Samantha */
+            firstName: string;
+            /** @example Rivera */
+            lastName: string;
+            /**
+             * @description Left out if they have none
+             * @example Sam
+             */
+            nickname?: string;
+            /**
+             * @description The name that organizers and events show
+             * @example Samantha “Sam” Rivera
+             */
+            name: string;
+            /** @example Phoenix */
+            city: string;
+            /** @enum {string} */
+            state: "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "DC" | "FL" | "GA" | "HI" | "ID" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "OR" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY";
+            /** @enum {string} */
+            gender: "WOMAN" | "MAN";
+            /**
+             * @description Lowest to highest: C (Rec), B, BB, A, AA, AAA (Open)
+             * @enum {string}
+             */
+            skillLevel: "C" | "B" | "BB" | "A" | "AA" | "AAA";
+            /** @description Whether directors can find it */
+            searchable: boolean;
+            /**
+             * Format: uuid
+             * @description Changes with every upload. Left out without a photo.
+             */
+            photoId?: string;
         };
         Account: {
             /**
@@ -432,6 +624,41 @@ export interface components {
         };
         Team: {
             playerIds: string[];
+        };
+        ProfileSearch: {
+            /**
+             * @description The start of a first name, last name or nickname, or several of them
+             * @example sam riv
+             */
+            name: string;
+        };
+        FoundProfile: {
+            /** Format: uuid */
+            id: string;
+            /** @example Samantha “Sam” Rivera */
+            name: string;
+            /** @example Phoenix */
+            city: string;
+            /** @enum {string} */
+            state: "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "DC" | "FL" | "GA" | "HI" | "ID" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "OR" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY";
+            /** @enum {string} */
+            gender: "WOMAN" | "MAN";
+            /**
+             * @description Lowest to highest: C (Rec), B, BB, A, AA, AAA (Open)
+             * @enum {string}
+             */
+            skillLevel: "C" | "B" | "BB" | "A" | "AA" | "AAA";
+            /**
+             * Format: uuid
+             * @description Left out without a photo
+             */
+            photoId?: string;
+            /** @description Whether they are already on your list */
+            onYourList: boolean;
+        };
+        ProfileChoice: {
+            /** Format: uuid */
+            profileId: string;
         };
         Roster: {
             playerIds: string[];
@@ -576,6 +803,222 @@ export interface operations {
             };
             /** @description Not on your list */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Your profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You don't have one */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Invalid details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You don't have one */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A JPEG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You don't have one */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveMyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A JPEG of up to 200 kB */
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Not a JPEG */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You don't have a profile */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too big */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteMyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description You have no photo now */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -847,6 +1290,51 @@ export interface operations {
             };
         };
     };
+    searchProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileSearch"];
+            };
+        };
+        responses: {
+            /** @description The players */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundProfile"][];
+                };
+            };
+            /** @description Fewer than 2 characters, or too many */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a director */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listPlayers: {
         parameters: {
             query?: never;
@@ -919,6 +1407,51 @@ export interface operations {
             };
             /** @description Not a director */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    addProfileToPlayers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileChoice"];
+            };
+        };
+        responses: {
+            /** @description On your list, now or before */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Player"];
+                };
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a director */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such profile that you can find */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1170,6 +1703,49 @@ export interface operations {
             };
         };
     };
+    getPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A JPEG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a director */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such photo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -1186,6 +1762,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listMyCompetitions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Competition"][];
                 };
             };
             /** @description Missing, expired or invalid token */

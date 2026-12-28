@@ -9,6 +9,8 @@ type Props = FormProps<components['schemas']['Player'], PlayerRequest>
 
 /** Fields for one player. The limits match the API's, so the browser explains most mistakes. */
 export function PlayerForm({ item: player, submitLabel, onSave, onCancel }: Props) {
+  // Their name and gender are theirs to change, in their profile.
+  const fixed = player?.hasProfile ? player : null
   const [saving, setSaving] = useState(false)
   const nameInput = useRef<HTMLInputElement>(null)
 
@@ -18,8 +20,8 @@ export function PlayerForm({ item: player, submitLabel, onSave, onCancel }: Prop
     const fields = new FormData(form)
     setSaving(true)
     const saved = await onSave({
-      name: String(fields.get('name')).trim(),
-      gender: fields.get('gender') as PlayerRequest['gender'],
+      name: fixed?.name ?? String(fields.get('name')).trim(),
+      gender: fixed?.gender ?? (fields.get('gender') as PlayerRequest['gender']),
       skillLevel: fields.get('skillLevel') as PlayerRequest['skillLevel'],
     })
     setSaving(false)
@@ -32,33 +34,42 @@ export function PlayerForm({ item: player, submitLabel, onSave, onCancel }: Prop
 
   return (
     <form className="item-form" onSubmit={submit}>
-      <label className="item-form__wide">
-        Name
-        <input
-          ref={nameInput}
-          name="name"
-          autoComplete="off"
-          required
-          maxLength={80}
-          pattern=".*\S.*"
-          title="Enter a name"
-          defaultValue={player?.name}
-          autoFocus={player !== undefined}
-        />
-      </label>
-      <label>
-        Gender
-        <select name="gender" required defaultValue={player?.gender ?? ''}>
-          <option value="" disabled>
-            Choose
-          </option>
-          <option value="WOMAN">Woman</option>
-          <option value="MAN">Man</option>
-        </select>
-      </label>
+      {fixed ? (
+        <p className="item-form__wide">
+          {fixed.name}
+          <span className="editable-list__details">Their name and gender come from their own profile.</span>
+        </p>
+      ) : (
+        <>
+          <label className="item-form__wide">
+            Name
+            <input
+              ref={nameInput}
+              name="name"
+              autoComplete="off"
+              required
+              maxLength={80}
+              pattern=".*\S.*"
+              title="Enter a name"
+              defaultValue={player?.name}
+              autoFocus={player !== undefined}
+            />
+          </label>
+          <label>
+            Gender
+            <select name="gender" required defaultValue={player?.gender ?? ''}>
+              <option value="" disabled>
+                Choose
+              </option>
+              <option value="WOMAN">Woman</option>
+              <option value="MAN">Man</option>
+            </select>
+          </label>
+        </>
+      )}
       <label>
         Skill level
-        <select name="skillLevel" required defaultValue={player?.skillLevel ?? ''}>
+        <select name="skillLevel" autoFocus={fixed !== null} required defaultValue={player?.skillLevel ?? ''}>
           <option value="" disabled>
             Choose
           </option>
