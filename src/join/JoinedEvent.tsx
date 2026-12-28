@@ -63,6 +63,7 @@ export function JoinedEvent({ code }: { code: string }) {
   return (
     <section className="joined-event">
       <h2>{event.name}</h2>
+      {event.companyName && <p className="joined-event__company">Hosted by {event.companyName}</p>}
       <p>{describe(event)}</p>
       <Players players={players} onRetry={load} />
       <p className="joined-event__next">Teams, brackets and live scores will show up here.</p>

@@ -17,6 +17,8 @@ type Props<T extends Item, Request> = {
   noun: string
   addLabel: string
   emptyText: string
+  /** Something to know about the whole list, shown under its heading. */
+  note?: string
   load: () => Promise<{ data?: T[] }>
   add: (body: Request) => Promise<{ response: Response }>
   save: (id: string, body: Request) => Promise<{ response: Response }>
@@ -37,7 +39,7 @@ async function fetchItems<T>(load: () => Promise<{ data?: T[] }>): Promise<T[] |
 
 /** An organizer's list of something, with a form to add to it and buttons to edit and remove each item. */
 export function EditableList<T extends Item, Request>(props: Props<T, Request>) {
-  const { heading, noun, addLabel, emptyText, load, add, save, remove, details, share, link, form } = props
+  const { heading, noun, addLabel, emptyText, note, load, add, save, remove, details, share, link, form } = props
   const headingId = useId()
   const [items, setItems] = useState<T[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -71,6 +73,7 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
   return (
     <section className="editable-list" aria-labelledby={headingId}>
       <h2 id={headingId}>{heading}</h2>
+      {note && <p>{note}</p>}
       {form({ submitLabel: addLabel, onSave: (body) => change('add', () => add(body)) })}
       {error && (
         <p className="editable-list__error" role="alert">

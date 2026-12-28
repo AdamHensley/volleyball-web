@@ -17,6 +17,7 @@ export function Players() {
         heading="Your players"
         noun="player"
         addLabel="Add player"
+        note="This list is private. Other directors can’t see or use the players you save here."
         emptyText="No players yet. Add the people you play with, then use them in any event."
         load={() => api.GET('/api/v1/players')}
         add={(body: PlayerRequest) => api.POST('/api/v1/players', { body })}

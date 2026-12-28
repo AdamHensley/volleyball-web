@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
 
@@ -42,6 +42,20 @@ it('opens the event in the link', async () => {
   expect(screen.getByText(/May 1, 2027 · Women’s 2s/)).toBeInTheDocument()
   expect(new URL(fetchMock.mock.calls[0][0].url).pathname).toBe('/api/v1/join/K7MP-2XQ9')
   expect(screen.getByText('No players yet.')).toBeInTheDocument()
+})
+
+it('says which company hosts the event, if it has a name', async () => {
+  respond(() => Response.json([]))
+  open('/join?code=K7MP2XQ9')
+  await screen.findByRole('heading', { name: 'Sunset' })
+  expect(screen.queryByText(/Hosted by/)).not.toBeInTheDocument()
+  cleanup()
+
+  fetchMock.mockImplementation(async ({ url }) =>
+    Response.json(url.endsWith('/players') ? [] : { ...event, companyName: 'Sunset Co.' }),
+  )
+  open('/join?code=K7MP2XQ9')
+  expect(await screen.findByText('Hosted by Sunset Co.')).toBeInTheDocument()
 })
 
 it('lists the players, even when two share a name', async () => {

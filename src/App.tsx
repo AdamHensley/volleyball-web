@@ -1,5 +1,6 @@
 import { AccountProvider } from './auth/AccountProvider'
 import { SignIn } from './auth/SignIn'
+import { Company } from './company/Company'
 import { ApiStatus } from './components/ApiStatus'
 import { Directors } from './directors/Directors'
 import { DIRECTORS_PATH } from './directors/directorsPath'
@@ -88,6 +89,7 @@ function Home() {
       <p>To see an event, all you need is its code. To run events, sign in and ask to be a director. We approve each one.</p>
       <JoinForm />
       <SignIn />
+      <Company />
       <Events />
       <Players />
       <ApiStatus />
