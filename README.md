@@ -112,6 +112,8 @@ type it in. The API makes the codes and decides when they stop working, which is
 `/teams/<event ID>` is where an organizer builds an event's teams, opened with **Teams** in **Your events**.
 Players are dragged with [dnd kit](https://dndkit.com), or chosen with a tap and then placed with another.
 Every change is saved. Teams that break the event's size or coed mix are saved too, with a warning.
+**Make balanced teams** asks who is playing and has the API split them into teams of even skill, which replace the
+ones on the page and can be undone. Pressing it again can give different teams.
 People with the event's code see the names of everyone on a team in one list, but not the teams.
 
 ## Privacy policy
