@@ -13,7 +13,7 @@ function mockFetch(response: Response | Error) {
 describe('ApiStatus', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('shows the API version when the API is up', async () => {
+  it('shows the version of the site when the API is up', async () => {
     mockFetch(
       new Response(JSON.stringify({ service: 'volleyball-api', version: '0.1.0', status: 'UP' }), {
         status: 200,
@@ -23,7 +23,7 @@ describe('ApiStatus', () => {
 
     render(<ApiStatus />)
 
-    expect(await screen.findByRole('status')).toHaveTextContent('API UP · v0.1.0')
+    expect(await screen.findByRole('status')).toHaveTextContent(`Version ${__APP_VERSION__} · API UP`)
   })
 
   it('shows an error when the API cannot be reached', async () => {

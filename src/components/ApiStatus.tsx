@@ -40,7 +40,7 @@ export function ApiStatus() {
   }
   return (
     <p className="api-status api-status--up" role="status">
-      API {state.status.status} · v{state.status.version}
+      Version {__APP_VERSION__} · API {state.status.status}
     </p>
   )
 }

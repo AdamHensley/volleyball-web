@@ -47,7 +47,8 @@ global CDN. It logs in to Google Cloud with no keys.
 | Run the workflow manually with a version | Production, for rollback | Production API |
 
 Vite puts the API URL in the bundle at build time, so each environment gets its own build of the
-same commit, configured by `.env.staging` and `.env.production`. Every deploy ends with
+same commit, configured by `.env.staging` and `.env.production`. The version at the bottom of the page
+is the release's tag in production and the commit on staging. Every deploy ends with
 `scripts/smoke-test.sh`, which checks that the site loads and that its API accepts calls from it.
 
 **One-time setup:** the sites and the deployer identity come from

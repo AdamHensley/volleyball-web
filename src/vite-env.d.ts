@@ -9,7 +9,7 @@ interface ImportMetaEnv {
   readonly VITE_APPLE_SIGN_IN?: string
 }
 
-/** Version from package.json, set in vite.config.ts. */
+/** The release, such as 0.2.0, the commit on staging, or 'dev'. Set in vite.config.ts. */
 declare const __APP_VERSION__: string
 
 interface ImportMeta {

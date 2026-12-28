@@ -1,12 +1,14 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import pkg from './package.json' with { type: 'json' }
+
+// The deploy workflow sets it: the release's tag in production, and the commit on staging.
+const version = process.env.APP_VERSION?.replace(/^v(?=\d)/, '') || 'dev'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: { __APP_VERSION__: JSON.stringify(version) },
   build: {
     rolldownOptions: {
       // The privacy policy is plain HTML, so it can be read without JavaScript and sends no telemetry.
