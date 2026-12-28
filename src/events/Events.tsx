@@ -1,30 +1,67 @@
 import { api } from '../api/client'
 import { DirectorsOnly } from '../auth/DirectorsOnly'
-import { EditableList } from '../components/EditableList'
+import { EditableList, type Section } from '../components/EditableList'
+import { teamsPath } from '../teams/teamsPath'
 import { describe, type Competition } from './describe'
 import { EventForm } from './EventForm'
 import type { CompetitionRequest } from './options'
+import { isLeague, past, upcoming } from './schedule'
 import { ShareEvent } from './ShareEvent'
-import { teamsPath } from '../teams/teamsPath'
 
-/** The events that the organizer runs. The API calls them competitions, because leagues will be another kind. */
+const load = () => api.GET('/api/v1/competitions')
+
+/** What a director can do with one of their events, whether or not it's over. */
+const eventProps = {
+  noun: 'event',
+  load,
+  save: (id: string, body: CompetitionRequest) => api.PUT('/api/v1/competitions/{id}', { params: { path: { id } }, body }),
+  remove: (id: string) => api.DELETE('/api/v1/competitions/{id}', { params: { path: { id } } }),
+  details: describe,
+  share: ({ name, joinCode }: Competition) => joinCode && <ShareEvent name={name} code={joinCode} />,
+  link: { label: 'Teams', href: ({ id }: Competition) => teamsPath(id) },
+}
+
+function tournamentsAndLeagues(events: Competition[]): Section<Competition>[] {
+  const coming = upcoming(events)
+  return [
+    {
+      heading: 'Tournaments',
+      items: coming.filter((event) => !isLeague(event)),
+      emptyText: 'No upcoming tournaments. Create an event to choose its format and division.',
+    },
+    { heading: 'Leagues', items: coming.filter(isLeague), emptyText: 'No current leagues.' },
+  ]
+}
+
+const pastEvents = (events: Competition[]): Section<Competition>[] => [
+  { items: past(events), emptyText: 'No past events.', pagesOf: 'events you ran' },
+]
+
+/** The upcoming events that the organizer runs. The API calls them competitions, because leagues will be another kind. */
 export function Events() {
   return (
     <DirectorsOnly>
       <EditableList
-        id="events"
+        {...eventProps}
         heading="Your events"
-        noun="event"
         newLabel="Create new event"
         addLabel="Create event"
-        emptyText="No events yet. Create one to choose its format and division."
-        load={() => api.GET('/api/v1/competitions')}
         add={(body: CompetitionRequest) => api.POST('/api/v1/competitions', { body })}
-        save={(id, body) => api.PUT('/api/v1/competitions/{id}', { params: { path: { id } }, body })}
-        remove={(id) => api.DELETE('/api/v1/competitions/{id}', { params: { path: { id } } })}
-        details={describe}
-        share={({ name, joinCode }: Competition) => joinCode && <ShareEvent name={name} code={joinCode} />}
-        link={{ label: 'Teams', href: ({ id }) => teamsPath(id) }}
+        sections={tournamentsAndLeagues}
+        form={(props) => <EventForm {...props} />}
+      />
+    </DirectorsOnly>
+  )
+}
+
+/** The organizer's events that are over, ten at a time. */
+export function PastEvents() {
+  return (
+    <DirectorsOnly>
+      <EditableList
+        {...eventProps}
+        heading="Events you ran"
+        sections={pastEvents}
         form={(props) => <EventForm {...props} />}
       />
     </DirectorsOnly>

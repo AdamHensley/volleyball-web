@@ -191,7 +191,7 @@ it('deletes the profile only after a second click', async () => {
   expect(screen.getByRole('button', { name: 'Create a player profile' })).toBeInTheDocument()
 })
 
-it('lists upcoming events soonest first, and past events latest first', async () => {
+it('lists upcoming events soonest first, and past events on their own', async () => {
   // Noon, so that it's the same day in every time zone the tests run in.
   vi.useFakeTimers({ now: new Date('2027-05-01T12:00'), toFake: ['Date'] })
   events = [
@@ -200,10 +200,10 @@ it('lists upcoming events soonest first, and past events latest first', async ()
     { ...event, id: '2', name: 'Recent', startsOn: '2027-04-30', joinCode: 'C7MP2XQ9' },
     { ...event, id: '1', name: 'Old', startsOn: '2026-05-01' },
   ]
-  await open(<MyEvents />)
+  await open(<><MyEvents /><MyEvents over /></>)
   vi.useRealTimers()
 
-  const upcoming = within(screen.getByRole('list', { name: 'Upcoming' })).getAllByRole('listitem')
+  const upcoming = within(screen.getByRole('list', { name: 'Tournaments' })).getAllByRole('listitem')
   expect(upcoming[0]).toHaveTextContent('Today')
   expect(upcoming[1]).toHaveTextContent('Hosted by Sunset Co.')
   const past = within(screen.getByRole('list', { name: 'Past' })).getAllByRole('listitem')

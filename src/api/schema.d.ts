@@ -642,6 +642,17 @@ export interface components {
             /** Format: date */
             startsOn: string;
             /**
+             * Format: time
+             * @description On the clock where the event is. Needs a time zone.
+             * @example 09:00:00
+             */
+            startTime?: string;
+            /**
+             * @description Only with a start time
+             * @example America/Phoenix
+             */
+            timeZone?: string;
+            /**
              * @description Sets the team size
              * @enum {string}
              */
@@ -660,6 +671,22 @@ export interface components {
             name: string;
             /** Format: date */
             startsOn: string;
+            /**
+             * Format: time
+             * @description On the clock where the event is. Left out if the organizer hasn't set one.
+             * @example 09:00:00
+             */
+            startTime?: string;
+            /**
+             * @description Only with a start time
+             * @example America/Phoenix
+             */
+            timeZone?: string;
+            /**
+             * Format: date-time
+             * @description The moment it starts, to count down to. Only with a start time.
+             */
+            startsAt?: string;
             /** @enum {string} */
             format: "TWOS" | "FOURS";
             /**
@@ -1261,7 +1288,7 @@ export interface operations {
                     "application/json": components["schemas"]["Competition"];
                 };
             };
-            /** @description Invalid details, or a coed mix that doesn't fit the format */
+            /** @description Invalid details, a coed mix that doesn't fit the format, or a start time without a time zone */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1883,7 +1910,7 @@ export interface operations {
                     "application/json": components["schemas"]["Competition"];
                 };
             };
-            /** @description Invalid details, or a coed mix that doesn't fit the format */
+            /** @description Invalid details, a coed mix that doesn't fit the format, or a start time without a time zone */
             400: {
                 headers: {
                     [name: string]: unknown;

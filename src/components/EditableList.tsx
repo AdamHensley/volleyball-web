@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
+import { Paged } from './Paged'
 
 type Item = { id: string; name: string }
 
@@ -11,20 +12,30 @@ export type FormProps<T, Request> = {
   onCancel?: () => void
 }
 
+/** Part of a list, with its own heading. */
+export type Section<T> = {
+  heading?: string
+  items: T[]
+  emptyText: string
+  /** What the items are, to show them ten at a time. Without it, they all show. */
+  pagesOf?: string
+}
+
 type Props<T extends Item, Request> = {
-  /** Lets the bar at the top link to the list. */
-  id?: string
   heading: string
   /** What one item is called, such as "player". */
   noun: string
-  addLabel: string
+  addLabel?: string
   /** A button that opens the form for a new item in place of the list. Without it, the form is always above the list. */
   newLabel?: string
-  emptyText: string
+  emptyText?: string
+  /** Splits or filters the list. Without it, everything is in one. */
+  sections?: (items: T[]) => Section<T>[]
   /** Something to know about the whole list, shown under its heading. */
   note?: string
   load: () => Promise<{ data?: T[] }>
-  add: (body: Request) => Promise<{ response: Response }>
+  /** Without it, there is no form for a new item. */
+  add?: (body: Request) => Promise<{ response: Response }>
   save: (id: string, body: Request) => Promise<{ response: Response }>
   remove: (id: string) => Promise<{ response: Response }>
   details: (item: T) => ReactNode
@@ -45,8 +56,9 @@ async function fetchItems<T>(load: () => Promise<{ data?: T[] }>): Promise<T[] |
 
 /** An organizer's list of something, with a form to add to it and buttons to edit and remove each item. */
 export function EditableList<T extends Item, Request>(props: Props<T, Request>) {
-  const { id, heading, noun, addLabel, newLabel, emptyText, note } = props
+  const { heading, noun, addLabel = '', newLabel, emptyText = '', note } = props
   const { load, add, save, remove, details, picture, share, link, form } = props
+  const { sections = (all: T[]): Section<T>[] => [{ items: all, emptyText }] } = props
   const headingId = useId()
   const [items, setItems] = useState<T[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -85,9 +97,92 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
     </p>
   )
 
-  if (newLabel && adding) {
+  const rows = (shown: T[]) => (
+    <ul className="editable-list__items">
+      {shown.map((item) => {
+        const action = open?.id === item.id ? open.action : null
+        if (action === 'edit') {
+          return (
+            <li key={item.id}>
+              {form({
+                item,
+                submitLabel: 'Save',
+                onCancel: () => setOpen(null),
+                onSave: (body) => change('save', () => save(item.id, body)),
+              })}
+            </li>
+          )
+        }
+        const shared = share?.(item)
+        return (
+          <li key={item.id}>
+            {picture?.(item)}
+            <span className="editable-list__name">
+              {item.name}
+              <span className="editable-list__details">{details(item)}</span>
+            </span>
+            {action === 'remove' ? (
+              <div className="editable-list__actions">
+                <button
+                  type="button"
+                  className="button button--remove"
+                  autoFocus
+                  aria-label={`Confirm removing ${item.name}`}
+                  // A 404 means it was already removed, perhaps on another device.
+                  onClick={() => change('remove', () => remove(item.id), 404)}
+                >
+                  Yes, remove
+                </button>
+                <button type="button" className="button" onClick={() => setOpen(null)}>
+                  Keep
+                </button>
+              </div>
+            ) : (
+              <div className="editable-list__actions">
+                {link && (
+                  <a className="button" href={link.href(item)} aria-label={`${link.label} for ${item.name}`}>
+                    {link.label}
+                  </a>
+                )}
+                {shared && (
+                  <button
+                    type="button"
+                    className="button"
+                    aria-label={`Share ${item.name}`}
+                    aria-expanded={action === 'share'}
+                    onClick={() => setOpen(action === 'share' ? null : { id: item.id, action: 'share' })}
+                  >
+                    Share
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="button"
+                  aria-label={`Edit ${item.name}`}
+                  onClick={() => setOpen({ id: item.id, action: 'edit' })}
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className="button button--remove"
+                  aria-label={`Remove ${item.name}`}
+                  onClick={() => setOpen({ id: item.id, action: 'remove' })}
+                >
+                  Remove
+                </button>
+              </div>
+            )}
+            {action === 'share' && shared}
+          </li>
+        )
+      })}
+    </ul>
+  )
+
+  if (add && newLabel && adding) {
     return (
-      <section id={id} className="editable-list" aria-labelledby={headingId}>
+      <section className="editable-list" aria-labelledby={headingId}>
         <h2 id={headingId}>{newLabel}</h2>
         {form({
           submitLabel: addLabel,
@@ -107,10 +202,10 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
   }
 
   return (
-    <section id={id} className="editable-list" aria-labelledby={headingId}>
+    <section className="editable-list" aria-labelledby={headingId}>
       <h2 id={headingId}>{heading}</h2>
       {note && <p>{note}</p>}
-      {newLabel ? (
+      {add && newLabel && (
         <button
           type="button"
           className="button"
@@ -123,9 +218,8 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
         >
           {newLabel}
         </button>
-      ) : (
-        form({ submitLabel: addLabel, onSave: (body) => change('add', () => add(body)) })
       )}
+      {add && !newLabel && form({ submitLabel: addLabel, onSave: (body) => change('add', () => add(body)) })}
       {errorMessage}
       {items === null &&
         (error ? (
@@ -135,89 +229,19 @@ export function EditableList<T extends Item, Request>(props: Props<T, Request>) 
         ) : (
           <p>Loading {noun}s…</p>
         ))}
-      {items?.length === 0 && <p>{emptyText}</p>}
-      {items !== null && items.length > 0 && (
-        <ul className="editable-list__items">
-          {items.map((item) => {
-            const action = open?.id === item.id ? open.action : null
-            if (action === 'edit') {
-              return (
-                <li key={item.id}>
-                  {form({
-                    item,
-                    submitLabel: 'Save',
-                    onCancel: () => setOpen(null),
-                    onSave: (body) => change('save', () => save(item.id, body)),
-                  })}
-                </li>
-              )
-            }
-            const shared = share?.(item)
-            return (
-              <li key={item.id}>
-                {picture?.(item)}
-                <span className="editable-list__name">
-                  {item.name}
-                  <span className="editable-list__details">{details(item)}</span>
-                </span>
-                {action === 'remove' ? (
-                  <div className="editable-list__actions">
-                    <button
-                      type="button"
-                      className="button button--remove"
-                      autoFocus
-                      aria-label={`Confirm removing ${item.name}`}
-                      // A 404 means it was already removed, perhaps on another device.
-                      onClick={() => change('remove', () => remove(item.id), 404)}
-                    >
-                      Yes, remove
-                    </button>
-                    <button type="button" className="button" onClick={() => setOpen(null)}>
-                      Keep
-                    </button>
-                  </div>
-                ) : (
-                  <div className="editable-list__actions">
-                    {link && (
-                      <a className="button" href={link.href(item)} aria-label={`${link.label} for ${item.name}`}>
-                        {link.label}
-                      </a>
-                    )}
-                    {shared && (
-                      <button
-                        type="button"
-                        className="button"
-                        aria-label={`Share ${item.name}`}
-                        aria-expanded={action === 'share'}
-                        onClick={() => setOpen(action === 'share' ? null : { id: item.id, action: 'share' })}
-                      >
-                        Share
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="button"
-                      aria-label={`Edit ${item.name}`}
-                      onClick={() => setOpen({ id: item.id, action: 'edit' })}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="button button--remove"
-                      aria-label={`Remove ${item.name}`}
-                      onClick={() => setOpen({ id: item.id, action: 'remove' })}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                )}
-                {action === 'share' && shared}
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      {items !== null &&
+        sections(items).map(({ heading: title, items: part, emptyText: none, pagesOf }, index) => (
+          <div key={index}>
+            {title && <h3>{title}</h3>}
+            {part.length === 0 && <p>{none}</p>}
+            {part.length > 0 && pagesOf && (
+              <Paged items={part} label={pagesOf}>
+                {rows}
+              </Paged>
+            )}
+            {part.length > 0 && !pagesOf && rows(part)}
+          </div>
+        ))}
     </section>
   )
 }
