@@ -397,15 +397,38 @@ a.button {
 
 @media (min-width: 45rem) {
   .teams__board {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 20rem minmax(0, 1fr);
+  }
+
+  .teams__list {
+    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  }
+
+  .teams__list > p {
+    grid-column: 1 / -1;
   }
 
   /* Stays in view while the teams scroll. */
   .teams__board > .teams__area {
     position: sticky;
     top: 0.75rem;
+    display: flex;
+    flex-direction: column;
     max-height: calc(100vh - 1.5rem);
     box-sizing: border-box;
+  }
+
+  .teams__board > .teams__area > * {
+    flex-shrink: 0;
+  }
+
+  /* Only the players scroll, so the search stays above them. */
+  .teams__board > .teams__area > .teams__scroll {
+    flex-shrink: 1;
+    min-height: 3.25rem;
+    /* Room for the outline of the chosen player. */
+    margin: -0.25rem;
+    padding: 0.25rem;
     overflow-y: auto;
   }
 }
@@ -422,6 +445,19 @@ a.button {
 .teams__area--over {
   border-color: var(--accent);
   outline: 2px solid var(--accent);
+}
+
+.teams__search {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid #8a8a8a;
+  border-radius: 0.375rem;
+  background: Field;
+  color: FieldText;
+  /* Below 16px, iOS zooms in when the field gets focus. */
+  font: inherit;
 }
 
 .teams__heading {

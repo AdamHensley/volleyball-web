@@ -17,6 +17,7 @@ import { BalanceForm } from './BalanceForm'
 import { move, type Lineup, type Place } from './lineup'
 import { PlayerDetails } from './PlayerDetails'
 import { canPlay, problems, type Player } from './rules'
+import { matches } from './search'
 import type { SavedLineup, SaveState } from './useSavedLineup'
 
 type Props = {
@@ -26,6 +27,9 @@ type Props = {
   /** Whether the bracket is published. The number of teams can't change then, but players can still move. */
   published: boolean
 }
+
+/** How many players on teams a search names. One letter can fit most of them, and the list needs the room. */
+const MOST_NAMED = 5
 
 const BALANCE_BUTTON = 'balance-teams'
 
@@ -49,6 +53,7 @@ export function TeamBuilder({ event, players, saved, published }: Props) {
   const { lineup, change, state, retry } = saved
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [draggedId, setDraggedId] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
   const [balancing, setBalancing] = useState(false)
   // The teams before the last balancing, and the ones it made. Any other change makes them out of date.
   const [balanced, setBalanced] = useState<{ before: Lineup; after: Lineup } | null>(null)
@@ -64,6 +69,7 @@ export function TeamBuilder({ event, players, saved, published }: Props) {
   const placed = new Set(lineup.flat())
   const waiting = players.filter((player) => !placed.has(player.id))
   const available = waiting.filter((player) => canPlay(event, player))
+  const found = available.filter((player) => matches(player, search))
   const ineligible = waiting.length - available.length
   const teams = lineup.map((ids) => players.filter(({ id }) => ids.includes(id)))
   const open = players.filter((player) => canPlay(event, player))
@@ -168,9 +174,24 @@ export function TeamBuilder({ event, players, saved, published }: Props) {
       <SaveStatus state={state} onRetry={retry} />
       <div className="teams__board">
         <DropArea place="none" label="Not on a team">
-          <h3>Not on a team ({available.length})</h3>
-          {chips(available)}
-          {available.length === 0 && (
+          <h3>
+            Not on a team ({found.length < available.length && `${found.length} of `}
+            {available.length})
+          </h3>
+          {players.length > 0 && (
+            <input
+              type="search"
+              className="teams__search"
+              aria-label="Search players"
+              placeholder="Search by name or skill level"
+              autoComplete="off"
+              value={search}
+              onChange={(change) => setSearch(change.target.value)}
+            />
+          )}
+          {found.length > 0 && <div className="teams__scroll">{chips(found)}</div>}
+          {search.trim() && <SearchNotes search={search} noneFound={found.length === 0} teams={teams} />}
+          {available.length === 0 && !search.trim() && (
             <p>
               {players.length === 0 ? (
                 <>
@@ -198,7 +219,7 @@ export function TeamBuilder({ event, players, saved, published }: Props) {
           )}
           {teams.map((team, index) => {
             const name = `Team ${index + 1}`
-            const found = problems(event, team)
+            const wrong = problems(event, team)
             return (
               <DropArea key={index} place={index} label={name}>
                 <div className="teams__heading">
@@ -215,11 +236,11 @@ export function TeamBuilder({ event, players, saved, published }: Props) {
                   )}
                 </div>
                 {chips(team)}
-                {found.length === 0 ? (
+                {wrong.length === 0 ? (
                   <p className="teams__ready">✓ Ready</p>
                 ) : (
                   <ul className="teams__problems" aria-label={`Problems with ${name}`}>
-                    {found.map((problem) => (
+                    {wrong.map((problem) => (
                       <li key={problem}>{problem}</li>
                     ))}
                   </ul>
@@ -247,6 +268,28 @@ export function TeamBuilder({ event, players, saved, published }: Props) {
         )}
       </DragOverlay>
     </DndContext>
+  )
+}
+
+/** Says where players who fit the search are when they aren't in the list, because they are already on a team. */
+function SearchNotes({ search, noneFound, teams }: { search: string; noneFound: boolean; teams: Player[][] }) {
+  const placed = teams.flatMap((team, index) =>
+    team.filter((player) => matches(player, search)).map((player) => ({ ...player, team: `Team ${index + 1}` })),
+  )
+  return (
+    <div role="status">
+      {noneFound && <p>No one without a team matches “{search.trim()}”.</p>}
+      {placed.length > 0 && (
+        <p className="teams__hint">
+          Already on a team:{' '}
+          {placed
+            .slice(0, MOST_NAMED)
+            .map(({ name, team }) => `${name} (${team})`)
+            .join(', ')}
+          {placed.length > MOST_NAMED && ` and ${placed.length - MOST_NAMED} more`}
+        </p>
+      )}
+    </div>
   )
 }
 
