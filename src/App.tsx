@@ -5,11 +5,12 @@ import { DirectorsOnly } from './auth/DirectorsOnly'
 import { SignIn } from './auth/SignIn'
 import { useAccount } from './auth/useAccount'
 import { ApiStatus } from './components/ApiStatus'
-import type { NavLink } from './components/NavBar'
 import { Page } from './components/Page'
 import { Directors } from './directors/Directors'
 import { DIRECTORS_PATH } from './directors/directorsPath'
-import { Events } from './events/Events'
+import { Events, PastEvents } from './events/Events'
+import { EVENTS_PATH, PAST_EVENTS_PATH } from './events/eventsPath'
+import { NextEvents } from './events/NextEvents'
 import { codeInAddress } from './join/joinCode'
 import { JoinedEvent } from './join/JoinedEvent'
 import { JoinForm } from './join/JoinForm'
@@ -32,6 +33,8 @@ function CurrentPage() {
   if (code !== null) return <JoinedEvent code={code} />
   const eventId = eventIdInAddress()
   if (eventId !== null) return <Teams eventId={eventId} />
+  if (window.location.pathname === EVENTS_PATH) return <YourEvents />
+  if (window.location.pathname === PAST_EVENTS_PATH) return <YourEvents over />
   if (window.location.pathname === PLAYERS_PATH) return <YourPlayers />
   if (window.location.pathname === DIRECTORS_PATH) return <ApproveDirectors />
   if (window.location.pathname === ACCOUNT_PATH) return <YourAccount />
@@ -76,14 +79,48 @@ function YourAccount() {
   )
 }
 
-function Home() {
+function YourEvents({ over = false }: { over?: boolean }) {
   const account = useKnownAccount()
-  const links: NavLink[] = []
-  if (account?.director) links.push({ label: 'Your events', href: '#events' }, { label: 'Your players', href: PLAYERS_PATH })
-  if (account?.admin) links.push({ label: 'Approve directors', href: DIRECTORS_PATH })
   return (
-    <Page company={account?.companyName} links={links}>
+    <Page company={account?.companyName}>
+      <h1>{over ? 'Past events' : 'Events'}</h1>
+      {account ? (
+        <>
+          <p className="events-switch">
+            <a className="button" href={over ? EVENTS_PATH : PAST_EVENTS_PATH}>
+              {over ? 'Upcoming events' : 'Past events'}
+            </a>
+          </p>
+          {over ? <PastEvents /> : <Events />}
+          <MyEvents over={over} />
+        </>
+      ) : (
+        <SignIn />
+      )}
+    </Page>
+  )
+}
+
+function Home() {
+  const { account } = useAccount()
+  const known = useKnownAccount()
+  return (
+    <Page company={known?.companyName}>
       <h1>Sandbagger Sport</h1>
+      {(account === 'signed-out' || account === 'failed') && <Introduction />}
+      <NextEvents />
+      <JoinForm />
+      {/* Directors have nothing to ask for here, and sign out on their account page. */}
+      {!known?.director && <SignIn />}
+      <ApiStatus />
+    </Page>
+  )
+}
+
+/** What the app is, for people who aren't signed in. Google's sign-in review needs it on the home page. */
+function Introduction() {
+  return (
+    <>
       <p className="tagline">
         Players, skill-balanced teams, tournaments and leagues for 2s and 4s.
       </p>
@@ -97,13 +134,7 @@ function Home() {
         <a href={ACCOUNT_PATH}>your account</a>, so that directors can add you to their teams. To run events, sign in and
         ask to be a director. We approve each one.
       </p>
-      <JoinForm />
-      {/* Directors have nothing to ask for here, and sign out on their account page. */}
-      {!account?.director && <SignIn />}
-      <Events />
-      <MyEvents />
-      <ApiStatus />
-    </Page>
+    </>
   )
 }
 

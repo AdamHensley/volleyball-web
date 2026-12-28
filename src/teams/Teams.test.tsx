@@ -108,7 +108,7 @@ afterEach(() => {
 })
 
 it('opens from the event list', async () => {
-  await open('/')
+  await open('/events')
   expect(screen.getByRole('link', { name: 'Teams for Sunset' })).toHaveAttribute('href', '/teams/sunset-id')
 })
 

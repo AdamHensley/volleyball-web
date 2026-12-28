@@ -94,7 +94,7 @@ To sign in locally, copy the two Firebase values from `.env.staging` to `.env.lo
 ## Directors
 
 Only approved directors see **Your events** and **Your players**. Anyone else who signs in can ask to be one, and
-sees whether their request is waiting or was declined. **Your events** is on the home page, where **Create new event**
+sees whether their request is waiting or was declined. **Your events** is on the events page, where **Create new event**
 opens the form in place of the list. **Your players** has its own page at `/players`, linked from the bar.
 Admins approve, decline and remove directors at `/directors`, linked from their home and account pages. The API decides who is an admin and refuses everyone else. See
 [volleyball-api's README](https://github.com/AdamHensley/volleyball-api#directors).
@@ -105,13 +105,24 @@ name. Each director's player list stays private to them.
 ## Navigation bar and account page
 
 Every page is wrapped in `src/components/Page.tsx`, which draws the bar at the top. On the left is the company or club
-the page belongs to: the event's on `/join`, the director's own elsewhere, and Sandbagger Sport if there's none. Each page
-passes its own links, such as **Bracket** on an event, and the right side leads to `/account`. That is where people
+the page belongs to: the event's on `/join`, the director's own elsewhere, and Sandbagger Sport if there's none. The links to
+the pages that the person can open are the same everywhere, with the open one in bold. A page can add its own, such as
+**Bracket** on an event. The right side leads to `/account`. That is where people
 change their profile and company name, ask to be a director and sign out.
+
+## Home and events pages
+
+Once someone signs in, the home page shows their next tournament with a countdown, and their current leagues. For a
+director, that is the next one they run or play in. `/events` lists everything upcoming under **Tournaments** and
+**Leagues**, and **Past events** leads to `/events/past`, which shows ten at a time. The API has no leagues yet, so that
+part is always empty.
+
+An event is upcoming until the end of its day. Its start time is on the clock where it is, in the time zone of the device
+that first set it. Events from before there were start times count down in days, until a director adds one.
 
 ## Player profiles
 
-Anyone who signs in can create a player profile on their account page. The home page lists the upcoming and past
+Anyone who signs in can create a player profile on their account page. The events page lists the upcoming and past
 events they play in. Directors search for profiles under **Find players**, on the players page and in the team builder, and add
 people to their own list. Photos are cut to a 400-pixel square in the browser (`src/profile/shrinkPhoto.ts`) before
 they are sent. The rules are in [volleyball-api's README](https://github.com/AdamHensley/volleyball-api#player-profiles).

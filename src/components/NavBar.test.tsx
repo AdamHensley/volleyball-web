@@ -47,6 +47,9 @@ async function open(address: string) {
 const bar = () => within(screen.getByRole('banner'))
 const links = () => bar().getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])
 
+const current = () =>
+  bar().getAllByRole('link').filter((link) => link.hasAttribute('aria-current')).map((link) => link.textContent)
+
 beforeEach(() => {
   user = { uid: '1' } as User
   account = { name: 'Ana', director: true, admin: false, companyName: 'Sunset Co.' }
@@ -73,18 +76,45 @@ it('shows a director their company, and links to their lists and account', async
 
   expect(links()).toEqual([
     ['Sunset Co.', '/'],
-    ['Your events', '#events'],
-    ['Your players', '/players'],
+    ['Home', '/'],
+    ['Events', '/events'],
+    ['Players', '/players'],
     ['Ana', '/account'],
   ])
-  expect(document.getElementById('events')).toHaveAccessibleName('Your events')
+  expect(current()).toEqual(['Home'])
+  expect(screen.queryByRole('heading', { name: 'Your events' })).not.toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Your players' })).not.toBeInTheDocument()
+})
+
+it('gives events their own page, with a button to the past ones', async () => {
+  await open('/events')
+
+  expect(current()).toEqual(['Events'])
+  expect(screen.getByRole('heading', { name: 'Your events' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Past events' })).toHaveAttribute('href', '/events/past')
+})
+
+it('keeps Events marked on the past events page', async () => {
+  await open('/events/past')
+
+  expect(current()).toEqual(['Events'])
+  expect(screen.getByRole('heading', { name: 'Events you ran' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Upcoming events' })).toHaveAttribute('href', '/events')
+})
+
+it('gives players the events page, but not the players page', async () => {
+  account = { name: 'Sam', director: false, admin: false }
+  await open('/events')
+
+  expect(links().map(([label]) => label)).toEqual(['Sandbagger Sport', 'Home', 'Events', 'Sam'])
+  expect(screen.getByRole('heading', { name: 'Events you play in' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Your events' })).not.toBeInTheDocument()
 })
 
 it('gives a director’s players their own page', async () => {
   await open('/players')
 
-  expect(links()).toEqual([['Sunset Co.', '/'], ['Home', '/'], ['Ana', '/account']])
+  expect(current()).toEqual(['Players'])
   expect(screen.getByRole('heading', { name: 'Your players' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Find players' })).toBeInTheDocument()
 })
@@ -108,7 +138,7 @@ it('falls back to the app’s name, and gives admins the approval page', async (
 it('offers a sign-in to everyone else', async () => {
   user = null
   await open('/')
-  expect(links()).toEqual([['Sandbagger Sport', '/'], ['Sign in', '/account']])
+  expect(links()).toEqual([['Sandbagger Sport', '/'], ['Home', '/'], ['Sign in', '/account']])
 })
 
 it('does not show an email address as the name', async () => {
@@ -119,7 +149,8 @@ it('does not show an email address as the name', async () => {
 
 it('shows the event’s company on its page, not the visitor’s own', async () => {
   await open('/join?code=K7MP2XQ9')
-  expect(links()).toEqual([['Beach Club', '/'], ['Home', '/'], ['Ana', '/account']])
+  expect(links()[0]).toEqual(['Beach Club', '/'])
+  expect(current()).toEqual([])
 })
 
 it('links to the bracket once it is published, and scrolls to it when the address says so', async () => {
