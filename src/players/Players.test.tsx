@@ -107,6 +107,7 @@ it('lists players with their gender and skill level', async () => {
   const rows = screen.getAllByRole('listitem')
   expect(rows[0]).toHaveTextContent('Alex KimMan · C / Rec')
   expect(rows[1]).toHaveTextContent('Sam RiveraWoman · BB')
+  expect(screen.getByText(/This list is private/)).toBeInTheDocument()
 })
 
 it('adds a player and clears the form for the next one', async () => {

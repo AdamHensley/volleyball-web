@@ -98,6 +98,9 @@ sees whether their request is waiting or was declined. Admins approve, decline a
 linked next to their sign-in. The API decides who is an admin and refuses everyone else. See
 [volleyball-api's README](https://github.com/AdamHensley/volleyball-api#directors).
 
+Directors can name their company on the home page. Everyone who opens one of their events with its code sees the
+name. Each director's player list stays private to them.
+
 ## Event codes
 
 Every event has an 8-character code. Its organizer shares it from **Your events**, as text, a link or a QR
@@ -125,6 +128,7 @@ The policy promises to delete an account within 30 days of a request. That is tw
    DELETE FROM competitions WHERE organizer_id = '<User UID>';
    DELETE FROM players WHERE organizer_id = '<User UID>';
    DELETE FROM director_requests WHERE account_id = '<User UID>';
+   DELETE FROM director_companies WHERE account_id = '<User UID>';
    DELETE FROM director_access WHERE account_id = '<User UID>';
    ```
 

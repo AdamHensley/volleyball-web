@@ -115,6 +115,42 @@ a {
   color: var(--down);
 }
 
+.company {
+  width: min(30rem, 100%);
+  margin: 0 auto 1.5rem;
+  text-align: left;
+}
+
+.company h2 {
+  margin: 0 0 0.75rem;
+}
+
+.company p {
+  margin: 0;
+}
+
+.company__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.company__name {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.company__hint {
+  font-size: 0.875rem;
+  opacity: 0.8;
+}
+
+.company__error {
+  color: var(--down);
+}
+
 .editable-list {
   width: min(30rem, 100%);
   margin: 0 auto 1.5rem;
@@ -226,6 +262,11 @@ a {
 
 .joined-event h2 {
   margin: 1.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.joined-event__company {
+  margin: 0;
   overflow-wrap: anywhere;
 }
 

@@ -42,6 +42,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Name your company
+         * @description Anyone with the code of one of your events can see it. An empty name removes it.
+         */
+        put: operations["nameCompany"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/competitions/{id}": {
         parameters: {
             query?: never;
@@ -312,6 +332,18 @@ export interface components {
              * @enum {string}
              */
             directorRequest?: "WAITING" | "APPROVED" | "DECLINED";
+            /**
+             * @description The company they run events as. Left out if they haven't named one.
+             * @example Sunset Volleyball Co.
+             */
+            companyName?: string;
+        };
+        CompanyRequest: {
+            /**
+             * @description Empty to have no company name
+             * @example Sunset Volleyball Co.
+             */
+            name: string;
         };
         CoedMix: {
             /**
@@ -368,6 +400,11 @@ export interface components {
              * @example K7MP2XQ9
              */
             joinCode?: string;
+            /**
+             * @description The company that runs it. Left out if its organizer hasn't named one.
+             * @example Sunset Volleyball Co.
+             */
+            companyName?: string;
         };
         Lineup: {
             /** @description Team 1 first */
@@ -530,6 +567,51 @@ export interface operations {
             };
             /** @description Missing, expired or invalid token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    nameCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyRequest"];
+            };
+        };
+        responses: {
+            /** @description Named */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Missing or too long */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a director */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
