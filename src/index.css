@@ -12,7 +12,13 @@ body {
   margin: 0;
   min-height: 100vh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
+}
+
+/* A wide bracket scrolls inside the page, instead of making the page wider than a phone. */
+#root {
+  max-width: 100%;
 }
 
 .app {
@@ -669,4 +675,156 @@ a.button {
 
 .profile__error {
   color: var(--down);
+}
+
+.button--primary {
+  border-color: #b4491a;
+  background: #b4491a;
+  color: #fff;
+}
+
+.joined-event__team {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.bracket-editor {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #8a8a8a66;
+}
+
+.bracket-editor > h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1.25rem;
+}
+
+.bracket-editor > p {
+  margin-bottom: 0.75rem;
+}
+
+.bracket-editor__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.bracket-editor__options legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+}
+
+.bracket-editor__missing {
+  color: var(--warn);
+}
+
+.bracket {
+  text-align: left;
+}
+
+.bracket h4 {
+  margin: 1rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.bracket__scroll {
+  overflow-x: auto;
+  /* Room for the focus outline, and for a scrollbar below the matches. */
+  padding: 0.25rem 0.25rem 0.75rem;
+}
+
+.bracket__drawing {
+  position: relative;
+}
+
+.bracket__rounds,
+.bracket__matches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bracket__rounds {
+  display: flex;
+  justify-content: space-between;
+}
+
+.bracket__rounds h5 {
+  height: 1.5rem;
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  opacity: 0.8;
+}
+
+.bracket__matches {
+  position: relative;
+}
+
+.bracket__lines {
+  position: absolute;
+  /* Below the names of the rounds. */
+  top: 1.75rem;
+  left: 0;
+  fill: none;
+  stroke: #8a8a8a;
+  stroke-width: 0.1;
+}
+
+.bracket__match {
+  position: absolute;
+  display: grid;
+  grid-template-rows: auto 1fr 1fr;
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid #8a8a8a;
+  border-radius: 0.5rem;
+  background: Canvas;
+  overflow: hidden;
+}
+
+.bracket__match--if-needed {
+  border-style: dashed;
+}
+
+.bracket__number {
+  padding: 0 0.75rem;
+  background: #8a8a8a22;
+  font-size: 0.75rem;
+  line-height: 1.375rem;
+}
+
+.bracket__side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+.bracket__side + .bracket__side {
+  border-top: 1px solid #8a8a8a66;
+}
+
+.bracket__side--open {
+  opacity: 0.75;
+}
+
+.bracket__players {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bracket__note {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
 }

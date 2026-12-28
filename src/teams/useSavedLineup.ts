@@ -17,6 +17,8 @@ async function send(eventId: string, lineup: Lineup): Promise<SaveState> {
   }
 }
 
+export type SavedLineup = ReturnType<typeof useSavedLineup>
+
 /** An event's teams, saved after every change. */
 export function useSavedLineup(eventId: string, initial: Lineup) {
   const [lineup, setLineup] = useState(initial)

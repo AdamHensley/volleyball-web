@@ -25,9 +25,14 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-/** Answers with the event and these players, depending on the address. */
-const respond = (players: () => Response) =>
-  fetchMock.mockImplementation(async ({ url }) => (url.endsWith('/players') ? players() : Response.json(event)))
+const unpublished = () => new Response(null, { status: 204 })
+
+/** Answers with the event, these players and this bracket, depending on the address. */
+const respond = (players: () => Response, bracket = unpublished) =>
+  fetchMock.mockImplementation(async ({ url }) => {
+    if (url.endsWith('/players')) return players()
+    return url.endsWith('/bracket') ? bracket() : Response.json(event)
+  })
 
 const open = (address: string) => {
   window.history.replaceState(null, '', address)
@@ -52,7 +57,7 @@ it('says which company hosts the event, if it has a name', async () => {
   cleanup()
 
   fetchMock.mockImplementation(async ({ url }) =>
-    Response.json(url.endsWith('/players') ? [] : { ...event, companyName: 'Sunset Co.' }),
+    url.endsWith('/bracket') ? unpublished() : Response.json(url.endsWith('/players') ? [] : { ...event, companyName: 'Sunset Co.' }),
   )
   open('/join?code=K7MP2XQ9')
   expect(await screen.findByText('Hosted by Sunset Co.')).toBeInTheDocument()
@@ -76,6 +81,42 @@ it('still shows the event when its players fail to load, and can try again', asy
   players = Response.json([{ name: 'Alex' }])
   await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Try again' })))
 
+  expect(screen.getByText('Alex')).toBeInTheDocument()
+})
+
+it('shows the bracket and the teams once they are published', async () => {
+  const names = [{ name: 'Alex' }, { name: 'Blair' }, { name: 'Casey' }]
+  respond(
+    () => Response.json(names),
+    () =>
+      Response.json({
+        bracket: {
+          elimination: 'SINGLE',
+          published: true,
+          matches: [
+            { number: 1, section: 'WINNERS', round: 1, ifNeeded: false, first: { team: 2 }, second: { team: 1 } },
+            { number: 2, section: 'WINNERS', round: 2, ifNeeded: false, first: { team: 3 }, second: { winnerOf: 1 } },
+          ],
+        },
+        teams: names.map(({ name }, index) => ({ number: index + 1, playerNames: [name] })),
+      }),
+  )
+  open('/join?code=K7MP2XQ9')
+
+  expect(await screen.findByRole('heading', { name: 'Final' })).toBeInTheDocument()
+  expect(screen.getByText('Match 2').closest('li')).toHaveTextContent('Match 2Team 3CaseyWinner of match 1')
+  expect(screen.getByRole('heading', { name: 'Teams (3)' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: /Players/ })).not.toBeInTheDocument()
+})
+
+it('still shows the event and its players when the bracket fails to load', async () => {
+  respond(
+    () => Response.json([{ name: 'Alex' }]),
+    () => new Response(null, { status: 500 }),
+  )
+  open('/join?code=K7MP2XQ9')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the bracket')
   expect(screen.getByText('Alex')).toBeInTheDocument()
 })
 

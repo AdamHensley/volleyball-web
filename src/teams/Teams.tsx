@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { DirectorsOnly } from '../auth/DirectorsOnly'
+import { BracketEditor } from '../bracket/BracketEditor'
+import type { Bracket } from '../bracket/layout'
 import { describe, type Competition } from '../events/describe'
 import { FindPlayers } from '../players/FindPlayers'
 import type { Lineup } from './lineup'
 import type { Player } from './rules'
 import { TeamBuilder } from './TeamBuilder'
+import { useSavedLineup } from './useSavedLineup'
 
-type Loaded = { event: Competition; players: Player[]; lineup: Lineup }
+type Loaded = { event: Competition; players: Player[]; lineup: Lineup; bracket: Bracket | null }
 /** The same order as the API's. */
 const byName = (a: Player, b: Player) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())
 
@@ -15,16 +18,24 @@ type State = Loaded | 'loading' | 'not-found' | 'failed'
 
 async function load(eventId: string): Promise<State> {
   try {
-    const [events, players, teams] = await Promise.all([
+    const params = { path: { competitionId: eventId } }
+    const [events, players, teams, bracket] = await Promise.all([
       api.GET('/api/v1/competitions'),
       api.GET('/api/v1/players'),
-      api.GET('/api/v1/competitions/{competitionId}/teams', { params: { path: { competitionId: eventId } } }),
+      api.GET('/api/v1/competitions/{competitionId}/teams', { params }),
+      api.GET('/api/v1/competitions/{competitionId}/bracket', { params }),
     ])
     if (!events.data || !players.data) return 'failed'
     const event = events.data.find(({ id }) => id === eventId)
     if (!event) return 'not-found'
-    if (!teams.data) return 'failed'
-    return { event, players: players.data, lineup: teams.data.teams.map((team) => team.playerIds) }
+    if (!teams.data || !bracket.response.ok) return 'failed'
+    return {
+      event,
+      players: players.data,
+      lineup: teams.data.teams.map((team) => team.playerIds),
+      // Without a bracket, the API answers with nothing.
+      bracket: bracket.data ?? null,
+    }
   } catch {
     return 'failed'
   }
@@ -71,7 +82,31 @@ function EventTeams({ eventId }: { eventId: string }) {
           }
         />
       </details>
-      <TeamBuilder {...state} />
+      <TeamsAndBracket {...state} />
     </section>
+  )
+}
+
+function TeamsAndBracket({ event, players, lineup: initial, bracket: initialBracket }: Loaded) {
+  const saved = useSavedLineup(event.id, initial)
+  const [bracket, setBracket] = useState(initialBracket)
+
+  function change(lineup: Lineup) {
+    // The API removes the bracket too, because the teams that are left get other numbers.
+    if (lineup.length !== saved.lineup.length) setBracket(null)
+    saved.change(lineup)
+  }
+
+  return (
+    <>
+      <TeamBuilder event={event} players={players} saved={{ ...saved, change }} published={bracket?.published ?? false} />
+      <BracketEditor
+        event={event}
+        bracket={bracket}
+        teams={saved.lineup.map((ids) => players.filter(({ id }) => ids.includes(id)).map(({ name }) => name))}
+        teamsSaved={saved.state === 'saved'}
+        onChange={setBracket}
+      />
+    </>
   )
 }
