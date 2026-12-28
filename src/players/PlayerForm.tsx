@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
 import type { components } from '../api/schema'
 import type { FormProps } from '../components/EditableList'
-import { SKILL_LEVELS } from './skillLevels'
+import { Select } from '../components/Select'
+import { GENDER_OPTIONS, SKILL_LEVEL_OPTIONS } from './skillLevels'
 
 export type PlayerRequest = components['schemas']['PlayerRequest']
 
@@ -12,6 +13,8 @@ export function PlayerForm({ item: player, submitLabel, onSave, onCancel }: Prop
   // Their name and gender are theirs to change, in their profile.
   const fixed = player?.hasProfile ? player : null
   const [saving, setSaving] = useState(false)
+  // Counts the players added, because a new key empties the dropdowns.
+  const [added, setAdded] = useState(0)
   const nameInput = useRef<HTMLInputElement>(null)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -28,6 +31,7 @@ export function PlayerForm({ item: player, submitLabel, onSave, onCancel }: Prop
     // Ready for the next player.
     if (saved && !player) {
       form.reset()
+      setAdded((count) => count + 1)
       nameInput.current?.focus()
     }
   }
@@ -55,31 +59,17 @@ export function PlayerForm({ item: player, submitLabel, onSave, onCancel }: Prop
               autoFocus={player !== undefined}
             />
           </label>
-          <label>
-            Gender
-            <select name="gender" required defaultValue={player?.gender ?? ''}>
-              <option value="" disabled>
-                Choose
-              </option>
-              <option value="WOMAN">Woman</option>
-              <option value="MAN">Man</option>
-            </select>
-          </label>
+          <Select key={`gender${added}`} label="Gender" name="gender" options={GENDER_OPTIONS} defaultValue={player?.gender} />
         </>
       )}
-      <label>
-        Skill level
-        <select name="skillLevel" autoFocus={fixed !== null} required defaultValue={player?.skillLevel ?? ''}>
-          <option value="" disabled>
-            Choose
-          </option>
-          {Object.entries(SKILL_LEVELS).map(([level, name]) => (
-            <option key={level} value={level}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select
+        key={`skillLevel${added}`}
+        label="Skill level"
+        name="skillLevel"
+        options={SKILL_LEVEL_OPTIONS}
+        defaultValue={player?.skillLevel}
+        autoFocus={fixed !== null}
+      />
       <div className="item-form__wide item-form__buttons">
         <button type="submit" className="button" disabled={saving}>
           {submitLabel}

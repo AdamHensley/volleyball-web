@@ -11,3 +11,12 @@ export const SKILL_LEVELS: Record<SkillLevel, string> = {
   AA: 'AA',
   AAA: 'AAA / Open',
 }
+
+/** For dropdowns. */
+export const SKILL_LEVEL_OPTIONS = Object.entries(SKILL_LEVELS) as [SkillLevel, string][]
+
+/** For dropdowns. */
+export const GENDER_OPTIONS: [components['schemas']['Player']['gender'], string][] = [
+  ['WOMAN', 'Woman'],
+  ['MAN', 'Man'],
+]
