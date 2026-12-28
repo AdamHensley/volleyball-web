@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { ACCOUNT_PATH } from '../account/accountPath'
 import { api } from '../api/client'
 import { useAccount } from '../auth/useAccount'
+import { Paged } from '../components/Paged'
 import { describe, type Competition } from '../events/describe'
+import { isLeague, past, upcoming } from '../events/schedule'
 import { joinLink } from '../join/joinCode'
 
 async function fetchEvents(): Promise<Competition[] | 'failed'> {
@@ -10,28 +12,25 @@ async function fetchEvents(): Promise<Competition[] | 'failed'> {
   return data ?? 'failed'
 }
 
-/** Today on this device, written like an event's date. */
-function today() {
-  const now = new Date()
-  const pad = (part: number) => String(part).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
+type Props = { /** Shows the ones that are over, instead of the others. */ over?: boolean }
 
 /** The tournaments and leagues where a director put the signed-in player on a team. */
-export function MyEvents() {
+export function MyEvents({ over = false }: Props) {
   const { account } = useAccount()
   // The key drops one person's events when another signs in.
-  return typeof account === 'string' ? null : <OwnEvents key={account.id} />
+  return typeof account === 'string' ? null : <OwnEvents key={account.id} over={over} director={account.director} />
 }
 
-function OwnEvents() {
+function OwnEvents({ over, director }: { over: boolean; director: boolean }) {
   const [events, setEvents] = useState<Competition[] | 'loading' | 'failed'>('loading')
   const load = useCallback(() => void fetchEvents().then(setEvents), [])
   useEffect(load, [load])
 
+  // Most directors only run events, so this would tell them nothing.
+  if (director && (events === 'loading' || events.length === 0)) return null
   return (
     <section className="profile" aria-labelledby="my-events-heading">
-      <h2 id="my-events-heading">Events you play in</h2>
+      <h2 id="my-events-heading">{over ? 'Events you played in' : 'Events you play in'}</h2>
       {events === 'loading' && <p>Loading your events…</p>}
       {events === 'failed' && (
         <>
@@ -41,12 +40,21 @@ function OwnEvents() {
           </button>
         </>
       )}
-      {typeof events !== 'string' && <Lists events={events} />}
+      {typeof events !== 'string' && (over ? <Past events={past(events)} /> : <Upcoming events={events} />)}
     </section>
   )
 }
 
-function Lists({ events }: { events: Competition[] }) {
+function Past({ events }: { events: Competition[] }) {
+  if (events.length === 0) return <p>No past events.</p>
+  return (
+    <Paged items={events} label="events you played in">
+      {(shown) => <List events={shown} label="Past" />}
+    </Paged>
+  )
+}
+
+function Upcoming({ events }: { events: Competition[] }) {
   if (events.length === 0) {
     return (
       <p>
@@ -55,20 +63,15 @@ function Lists({ events }: { events: Competition[] }) {
       </p>
     )
   }
-  const date = today()
-  // The API sends the latest first. What's next matters most, so upcoming events are the other way around.
-  const upcoming = events.filter(({ startsOn }) => startsOn >= date).reverse()
-  const past = events.filter(({ startsOn }) => startsOn < date)
+  const coming = upcoming(events)
+  const tournaments = coming.filter((event) => !isLeague(event))
+  const leagues = coming.filter(isLeague)
   return (
     <>
-      <h3>Upcoming</h3>
-      {upcoming.length > 0 ? <List events={upcoming} label="Upcoming" /> : <p>Nothing coming up.</p>}
-      {past.length > 0 && (
-        <>
-          <h3>Past</h3>
-          <List events={past} label="Past" />
-        </>
-      )}
+      <h3>Tournaments</h3>
+      {tournaments.length > 0 ? <List events={tournaments} label="Tournaments" /> : <p>No upcoming tournaments.</p>}
+      <h3>Leagues</h3>
+      {leagues.length > 0 ? <List events={leagues} label="Leagues" /> : <p>No current leagues.</p>}
     </>
   )
 }
